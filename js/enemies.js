@@ -18,7 +18,7 @@ export function makeEnemy(id, x, y, minute = minutes(), strength = 1, weaponCoun
   const info = data.enemies[id];
   const { enemyHealth = 1, hpPerMinute, damagePerMinute } = data.game.difficulty;
   if (info.boss) minute = 0; // bosses have their exact numbers in enemies.json
-  const hp = info.hp * enemyHealth * strength * (1 + hpPerMinute) ** minute;
+  const hp = info.hp * enemyHealth * run.rules.enemyHealth * strength * (1 + hpPerMinute) ** minute;
   const enemy = {
     id, info, x, y, hp, maxHp: hp, minute,
     damage: info.damage * strength * (1 + damagePerMinute) ** minute,
@@ -105,9 +105,10 @@ export function updateSpawning(dt, announce) {
   const minute = minutes();
   updateBossSpawning(minute);
   const rules = spawnRules(minute);
-  run.spawnTimer += dt * rules.perSecond * (bossesAlive().length ? data.game.spawnDuringBoss : 1);
+  run.spawnTimer += dt * rules.perSecond * run.rules.enemies * (bossesAlive().length ? data.game.spawnDuringBoss : 1);
   if (run.spawnTimer < 1) return;
-  if (run.enemies.length >= rules.maxAlive) { run.spawnTimer = 1; return; }
+  const most = Math.max(rules.maxAlive, Math.min(rules.maxAlive * run.rules.enemies, data.game.mostEnemies));
+  if (run.enemies.length >= most) { run.spawnTimer = 1; return; }
 
   const options = [];
   for (const [id, info] of Object.entries(data.enemies)) {

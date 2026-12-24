@@ -2,7 +2,7 @@
 
 A browser game for PC, iPhone and Android. Plain HTML and JavaScript: nothing to install or compile.
 
-**Now:** v0.3.1: 7 abilities, 9 trinkets, 14 enemies, 4 bosses and Dark Santa, endless map, best runs, gallery and test arena.
+**Now:** v0.4.0: 40 achievements, 7 run modifiers, 7 abilities, 9 trinkets, 14 enemies, 4 bosses and Dark Santa, endless map, best runs, gallery and test arena.
 
 ## Test on your PC
 
@@ -17,8 +17,8 @@ Opening `index.html` by double-clicking does not work. Browsers block it.
 
 1. On github.com, choose **+ > New repository**. Name it `christmas-run`, set it to **Public**, and create it.
 2. Click **uploading an existing file**.
-3. GitHub accepts at most 100 files at a time. Open this folder, drag in the `assets` folder first, and click **Commit changes**.
-4. Choose **Add file > Upload files**, drag in everything else, and commit. `index.html` must be at the top level of the repository.
+3. GitHub accepts at most 100 files at a time, and there are more. The easiest way around that is [GitHub Desktop](https://desktop.github.com), which uploads everything at once. In the browser, drag in parts of the `assets/sprites` folder by opening that folder on GitHub first.
+4. Commit. `index.html` must be at the top level of the repository.
 5. Go to **Settings > Pages**. Under **Branch**, choose `main` and `/ (root)`, then **Save**.
 6. After a minute or two the game is at `https://YOUR-NAME.github.io/christmas-run/`
 
@@ -29,6 +29,18 @@ Opening `index.html` by double-clicking does not work. Browsers block it.
 3. Wait a minute or two and reload. The version number in the top-left corner shows which version is running.
 
 If you change files yourself, also raise the version in `version.json`. Phones use it to know that they need fresh files.
+
+## Making a build without the developer tools
+
+Open `data/build.json` and set what you want to `true` or `false`:
+
+| Switch | What it does |
+|---|---|
+| `gallery` | The Gallery button |
+| `testArena` | The Test arena button |
+| `achievementTools` | Progress, Lock/Unlock and Reset in the achievements list |
+
+This file is always read fresh, so you don't need to raise the version.
 
 ## Balancing
 
@@ -41,6 +53,8 @@ Open the files in `data/` with any text editor. Save, reload, done.
 | `trinkets.json` | Trinkets: one number per level |
 | `enemies.json` | Enemies and bosses: health, damage, speed, XP, when they appear, and every boss move |
 | `game.json` | Boss schedule, difficulty per minute, spawning, XP needed, presents, boosts, storm, trees and houses |
+| `modifiers.json` | Run modifiers and their score bonus |
+| `achievements.json` | Names, hints, texts, icons and goals of the achievements |
 | `assets.json` | List of images and sounds |
 
 If the game shows "Typing mistake in ...", a comma or quote is missing in that file.
@@ -66,6 +80,7 @@ How the numbers combine: `ability damage x (Santa's damage x (1 + Heavy Gloves) 
 | `js/bosses.js`, `js/hazards.js` | Boss moves, warning areas and enemy shots |
 | `js/pickups.js`, `js/levels.js`, `js/world.js` | XP and presents, level-ups, the map |
 | `js/render.js`, `js/effects.js`, `js/view.js` | Drawing, snowstorm and particles, screen size |
+| `js/achievements.js` | Counting, unlocking and the pop-up |
 | `js/ui.js`, `js/debug.js` | Menus, gallery and test arena |
 | `js/input.js`, `js/audio.js`, `js/save.js` | Controls, sound, settings and best runs |
 | `assets/` | Images, sounds, icons and font |

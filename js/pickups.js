@@ -11,6 +11,7 @@ export const onMessage = (action) => { tell = action; };
 
 // --- XP baubles ---
 export function dropBaubles(enemy) {
+  if (Math.random() > (data.game.xpDropChance ?? 1)) return;
   let left = Math.max(1, Math.round(enemy.info.xp * (1 + data.game.difficulty.xpPerMinute * enemy.minute)));
   const kinds = data.game.xpBaubles;
   const top = kinds.length - 1;
@@ -63,7 +64,7 @@ export function updateBaubles(dt) {
     b.y += dy / distance * b.speed * dt;
     if (distance < 16 + b.speed * dt && b.speed > 0) {
       b.done = true;
-      run.xp += b.value * stats.xpGain;
+      run.xp += b.value * stats.xpGain * run.rules.xp;
       playSound('xp', { pitch: 1 + b.kind * 0.12, gap: 0.04 });
     }
   }

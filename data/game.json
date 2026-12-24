@@ -1,5 +1,5 @@
 {
-  "_help": "Rules of a run. Times are in minutes unless the name says seconds. difficulty enemyHealth makes every enemy tougher at once: 1.2 = 20% more health. bossTurnSeconds: with several bosses at once, the shortest time between two boss attacks. extraBoss: one more of your abilities on each visit; once he has them all, one more of him on each visit.",
+  "_help": "Rules of a run. Times are in minutes unless the name says seconds. difficulty enemyHealth makes every enemy tougher at once: 1.2 = 20% more health. bossTurnSeconds: with several bosses at once, the shortest time between two boss attacks. tiredBoss: after this many seconds of real fighting a boss takes more damage, extraPerMinute 2.5 = 3.5 times the damage a minute later. mostEnemies: limit for the Full House modifier, so phones can keep up. typicalUpgrades: [minute, number of upgrades], used by the test arena to give you a build that fits the minute. xpDropChance 0.6 = 6 out of 10 enemies drop XP. extraBoss: one more of your abilities on each visit; once he has them all, one more of him on each visit.",
   "difficulty": {
     "enemyHealth": 1,
     "hpPerMinute": 0.08,
@@ -20,6 +20,8 @@
     "strongerEachTime": 0.15
   },
   "spawnDuringBoss": 0.5,
+  "mostEnemies": 450,
+  "tiredBoss": { "afterSeconds": 150, "extraPerMinute": 2.5 },
   "bossTurnSeconds": 0.7,
   "bossMusic": "music_night_chase",
   "defenceCap": 0.5,
@@ -37,11 +39,14 @@
     { "minute": 20, "perSecond": 17, "maxAlive": 300 }
   ],
   "levels": {
-    "_help": "XP needed for the next level = first + step x level + curve x level x level",
+    "_help": "XP needed for the next level = first + step x level + curve x level x level + steep x level x level x level. Raise steep to slow down the late levels, step to slow down the early ones.",
     "first": 1,
-    "step": 3,
-    "curve": 1.5
+    "step": 2.2,
+    "curve": 1.1,
+    "steep": 0.07
   },
+  "typicalUpgrades": [[0, 0], [3, 7], [5, 10], [8, 18], [10, 24], [12, 29], [15, 37], [18, 41], [20, 43], [25, 44]],
+  "xpDropChance": 0.75,
   "xpBaubles": [
     { "value": 1, "sprite": "xp1" },
     { "value": 5, "sprite": "xp2" },

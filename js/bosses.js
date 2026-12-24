@@ -8,6 +8,7 @@ import { burst, ring, shake } from './effects.js';
 import { warn, blast, lob, shoot } from './hazards.js';
 import { addBauble, dropGift } from './pickups.js';
 import { makeEnemy } from './enemies.js';
+import { trackBossDeath } from './achievements.js';
 
 let tell = () => {};
 export const onBossMessage = (action) => { tell = action; };
@@ -21,8 +22,8 @@ function signal(e, kind, time, angle = 0) { e.tell = { kind, time, angle, age: 0
 
 // With several bosses at once they take turns, so there is always a way out
 function myTurn(part = 1) {
-  if (run.time < run.bossTurn) return false;
-  run.bossTurn = run.time + data.game.bossTurnSeconds * part;
+  if (run.ticks < run.bossTurn) return false;
+  run.bossTurn = run.ticks + data.game.bossTurnSeconds * part;
   return true;
 }
 
@@ -242,7 +243,7 @@ export const darkAbilities = {
 
 // ---------- During the fight ----------
 export function startBoss(e, weaponCount) {
-  Object.assign(e, { tasks: [], busy: 0, pose: 0, dash: null, hidden: false, cooldown: 2.5, stolen: 0, loot: [], lastMove: null, tell: null, weapons: [] });
+  Object.assign(e, { tasks: [], busy: 0, pose: 0, dash: null, hidden: false, cooldown: 2.5, stolen: 0, loot: [], lastMove: null, tell: null, fought: 0, lastHit: -9, weapons: [] });
   if (e.info.darkWeapons) takeWeapons(e, weaponCount);
   const brings = e.weapons.length === usableWeapons().length ? 'everything' : e.weapons.map((w) => w.info.name).join(', ');
   tell(e.info.name + (brings ? ' brings ' + brings : ' ' + (e.info.arrives || 'is here')));
@@ -277,6 +278,7 @@ function useWeapons(e, dt) {
 export function updateBoss(e, dt, distance) {
   const { info } = e;
   e.pose -= dt;
+  if (run.ticks - e.lastHit < 12) e.fought += dt;
   if (e.tell && (e.tell.age += dt) > e.tell.time) e.tell = null;
   for (const task of [...e.tasks]) {
     task.delay -= dt;
@@ -375,6 +377,7 @@ function darkIce(e, dt, distance) {
 }
 
 onBossDeath((e) => {
+  trackBossDeath(e);
   const { info } = e;
   const pieces = 14;
   const each = Math.round((info.xp + e.stolen) / pieces);

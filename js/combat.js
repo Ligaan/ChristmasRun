@@ -1,5 +1,5 @@
 // Everything that deals or takes damage goes through here.
-import { run, random } from './state.js';
+import { data, run, random } from './state.js';
 import { playSound } from './audio.js';
 import { burst, number, shake, flashScreen } from './effects.js';
 import { dropBaubles } from './pickups.js';
@@ -44,11 +44,19 @@ export function closestEnemies(count = 1) {
 }
 
 // --- Damage ---
+// After a long fight a boss gets tired and takes more and more damage, so a
+// weak build doesn't get stuck. Only time in which you really hit him counts.
+function tiredness(boss) {
+  const { afterSeconds, extraPerMinute } = data.game.tiredBoss;
+  return 1 + Math.max(0, boss.fought - afterSeconds) / 60 * extraPerMinute;
+}
+
 export function hitEnemy(enemy, amount, { fromX, fromY, knockback = 0, quiet = false } = {}) {
   if (enemy.dead) return;
   const critical = Math.random() < 0.08;
   let damage = amount * random(0.9, 1.1) * (critical ? 1.6 : 1);
   if (enemy.armor) damage *= 1 - enemy.armor;
+  if (enemy.info.boss) { damage *= tiredness(enemy); enemy.lastHit = run.ticks; }
   enemy.hp -= damage;
   enemy.flash = 0.09;
   if (knockback && fromX !== undefined) {
@@ -75,7 +83,7 @@ export function killEnemy(enemy, reward = true) {
   enemy.dead = true;
   if (!reward) return;
   run.kills++;
-  run.score += enemy.info.score;
+  run.score += enemy.info.score * run.rules.score;
   burst(enemy.x, enemy.y - 20, 14, enemy.info.dieColor, 150);
   playSound(enemy.info.dieSound, { gap: 0.06 });
   if (enemy.info.boss) bossDied(enemy);
@@ -86,7 +94,8 @@ export function killEnemy(enemy, reward = true) {
 export function hurtPlayer(amount, force = false) {
   const { player, stats } = run;
   if (run.god || run.over || (player.safe > 0 && !force)) return;
-  const damage = Math.max(1, amount * (1 - stats.defence));
+  const { enemyDamage, oneHit } = run.rules;
+  const damage = oneHit ? Math.ceil(player.hp) : Math.max(1, amount * enemyDamage * (1 - stats.defence));
   player.hp -= damage;
   player.hurt = 0.15;
   player.safe = 0.25; // a tiny pause, so a crowd can't kill you in one frame

@@ -1,5 +1,5 @@
 {
-  "version": "0.3.1",
+  "version": "0.4.0",
   "scripts": [
     "state.js",
     "view.js",
@@ -17,6 +17,7 @@
     "pickups.js",
     "levels.js",
     "render.js",
+    "achievements.js",
     "game.js",
     "ui.js",
     "debug.js"

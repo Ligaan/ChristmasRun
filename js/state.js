@@ -1,8 +1,11 @@
 // The editable JSON files (data), and everything about the current run (run).
 export const data = {};
-const FILES = ['assets', 'game', 'characters', 'weapons', 'trinkets', 'enemies'];
+const FILES = ['assets', 'game', 'characters', 'weapons', 'trinkets', 'enemies', 'modifiers', 'achievements'];
 
 export async function loadData() {
+  // Always read fresh, so switching something on or off works right away
+  const build = await fetch('data/build.json?t=' + Date.now(), { cache: 'no-store' });
+  data.build = build.ok ? await build.json() : {};
   await Promise.all(FILES.map(async (name) => {
     const res = await fetch('data/' + name + '.json?v=' + window.GAME_VERSION);
     if (!res.ok) throw new Error('Missing file: data/' + name + '.json');
@@ -27,13 +30,31 @@ export function pickWeighted(list, roll = Math.random()) {
 
 export const run = { playing: false };
 
-export function newRun(mode, characterId = 'santa') {
+// What the chosen modifiers do together
+export function rulesFor(mods) {
+  const rules = { gameSpeed: 1, enemies: 1, xp: 1, phaseSpeed: 1, enemyHealth: 1, enemyDamage: 1, oneHit: false, score: 1 };
+  for (const id of mods) {
+    const { effects, score } = data.modifiers[id];
+    for (const [name, value] of Object.entries(effects)) {
+      if (value === true) rules[name] = true;
+      else rules[name] *= value;
+    }
+    // Double damage is no extra challenge if one hit kills you anyway
+    if (!(effects.enemyDamage && mods.some((other) => data.modifiers[other].effects.oneHit))) rules.score *= score;
+  }
+  return rules;
+}
+
+export function newRun(mode, mods = [], characterId = 'santa') {
   const character = data.characters[characterId];
   Object.assign(run, {
     mode,                       // 'normal' or 'arena'
     playing: true, paused: false, over: false, won: false,
     id: Date.now(), seed: Math.floor(Math.random() * 1e9),
-    time: 0, kills: 0, score: 0,
+    mods, rules: rulesFor(mods),
+    time: 0,                    // what the clock shows
+    ticks: 0,                   // the same, but runs faster with Double Speed
+    testSpeed: 1, kills: 0, score: 0,
     level: 1, xp: 0, pendingChoices: 0, passives: 0,
     character,
     player: { x: 0, y: 0, hp: 0, radius: character.radius, left: false, moving: false, time: 0, hurt: 0 },
@@ -50,7 +71,8 @@ export function newRun(mode, characterId = 'santa') {
   run.player.hp = run.stats.maxHp;
 }
 
-export const minutes = () => run.time / 60;
+// The minute that decides which enemies and bosses come and how strong they are
+export const minutes = () => run.time / 60 * run.rules.phaseSpeed;
 
 export function addWeapon(id) { run.weapons.push({ id, level: 1, info: data.weapons[id], timer: 0.4 }); }
 export function addTrinket(id) { run.trinkets.push({ id, level: 1, info: data.trinkets[id] }); }

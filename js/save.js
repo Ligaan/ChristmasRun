@@ -5,14 +5,18 @@ const defaults = {
     music: 0.6, ability: 0.7, enemy: 0.6, ui: 0.7,
     track: 'music_krampus_bells',
     numbers: true, shake: true, storm: true, warnings: true,
+    mods: [],          // chosen run modifiers
   },
   runs: [],
+  achievements: {},    // id: when it was unlocked
+  best: {},            // highest value of everything that achievements count
+  held: [],            // locked by hand with the developer tools
 };
 
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { settings: { ...defaults.settings, ...saved.settings }, runs: Array.isArray(saved.runs) ? saved.runs : [] };
+    return { settings: { ...defaults.settings, ...saved.settings }, runs: Array.isArray(saved.runs) ? saved.runs : [], achievements: saved.achievements || {}, best: saved.best || {}, held: saved.held || [] };
   } catch {
     return structuredClone(defaults);
   }

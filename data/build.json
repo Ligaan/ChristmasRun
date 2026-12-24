@@ -1,0 +1,6 @@
+{
+  "_help": "Switches for making a build. true = included, false = left out. gallery and testArena are the buttons in the main menu. achievementTools shows progress towards every achievement and lets you unlock or lock each one by hand.",
+  "gallery": true,
+  "testArena": true,
+  "achievementTools": true
+}

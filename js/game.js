@@ -11,6 +11,7 @@ import { updateHazards } from './hazards.js';
 import { onBossMessage } from './bosses.js';
 import { updateWeapons } from './weapons.js';
 import { updateBaubles, updateGifts, exploreMap, onMessage } from './pickups.js';
+import { trackWin } from './achievements.js';
 import { checkLevelUp, makeChoices, applyChoice } from './levels.js';
 
 // The menus fill these in (see ui.js)
@@ -19,7 +20,7 @@ onMessage((text) => events.message(text));
 onBossMessage((text) => events.message(text));
 
 export function startRun(mode = 'normal') {
-  newRun(mode);
+  newRun(mode, settings.mods.filter((id) => data.modifiers[id]));
   clearEffects();
   resetInput();
   exploreMap();
@@ -35,12 +36,22 @@ export function pause(on) {
 }
 
 export function step(dt) {
+  for (let i = 0; i < (run.testSpeed || 1); i++) tick(dt); // faster in the test arena
+}
+
+function tick(dt) {
   if (!run.playing || run.paused) return;
   if (run.over) { // let the last effects finish behind the menu
     updateEffects(dt);
     return;
   }
   run.time += dt;
+  // Double Speed: the world takes two steps while the clock takes one
+  for (let left = run.rules.gameSpeed; left > 0 && !run.paused && !run.over; left--) moveWorld(dt * Math.min(1, left));
+}
+
+function moveWorld(dt) {
+  run.ticks += dt;
   movePlayer(dt);
   if (run.autoSpawn) updateSpawning(dt, events.message);
   updateEnemies(dt);
@@ -120,13 +131,14 @@ export function nextChoice() {
 export function saveRun() {
   if (run.mode !== 'normal' || !run.score) return 0;
   return recordRun({
-    id: run.id, score: run.score, time: Math.floor(run.time), kills: run.kills, level: run.level, won: run.won,
+    id: run.id, score: Math.round(run.score), bonus: run.rules.score, mods: run.mods, time: Math.floor(run.time), kills: run.kills, level: run.level, won: run.won,
     items: [...run.weapons, ...run.trinkets].map((i) => i.info.icon),
   });
 }
 
 function win() {
   run.won = true;
+  trackWin();
   pause(true);
   playSound('victory');
   events.victory(saveRun());

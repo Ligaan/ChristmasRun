@@ -1,6 +1,6 @@
 // Tools for testing: the gallery (look at and listen to everything) and the
 // controls of the test arena.
-import { data, run, minutes, addWeapon, addTrinket, updateStats, maxLevel } from './state.js';
+import { data, run, pick, addWeapon, addTrinket, updateStats, maxLevel } from './state.js';
 import { sprites } from './assets.js';
 import { playSound, playMusic, stopMusic, quietMusic } from './audio.js';
 import { openMenu, mainMenu } from './ui.js';
@@ -8,6 +8,7 @@ import { settings } from './save.js';
 import { spawnGroup } from './enemies.js';
 import { killEnemy } from './combat.js';
 import { dropGift } from './pickups.js';
+import { makeChoices, applyChoice } from './levels.js';
 import { nextChoice } from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +17,7 @@ const $ = (id) => document.getElementById(id);
 const usedBy = (group) => Object.entries(data[group]).map(([id, info]) => ({ id, sprite: info.sprite || info.icon, info }));
 const spriteList = (test) => Object.keys(data.assets.sprites).filter(test).map((id) => ({ id, sprite: id }));
 const isProp = (id) => data.game.props.some((p) => p.sprite === id) || id === 'decals' || id === 'ground';
-const isItem = (id) => /^(shot_|dark_(?!santa)|xp|pickup_|snowball|wreath|sleigh|birch|chain_hook)/.test(id);
+const isItem = (id) => /^(shot_|dark_(?!santa)|xp|pickup_|snowball|wreath|sleigh|birch|chain_hook|ach_|mod_|boss_)/.test(id);
 
 const TABS = {
   Santa: () => usedBy('characters'),
@@ -84,7 +85,10 @@ export function arena() {
       <div class="row"><button id="d-level">Level up</button><button id="d-heal">Heal</button><button id="d-clear">Kill all</button></div>
       <label class="check"><input type="checkbox" id="d-god">Can't be hurt</label>
       <label class="check"><input type="checkbox" id="d-freeze">Enemies stand still</label>
-      <label class="check"><input type="checkbox" id="d-auto">Normal spawning</label>
+      <label>Play a normal run from minute <input id="d-from" type="number" min="0" max="90" value="15"></label>
+      <label class="check"><input type="checkbox" id="d-build" checked>With a fitting build</label>
+      <div class="row"><button id="d-start">Start</button><button id="d-stop">Stop</button></div>
+      <div class="row"><button data-speed="1">Speed 1x</button><button data-speed="2">2x</button><button data-speed="4">4x</button></div>
     </div>`;
   // Buttons and lists must not keep the keyboard, or Space and Enter would press
   // them again while you play (that is how one cat became three)
@@ -118,5 +122,38 @@ export function arena() {
   $('d-clear').onclick = () => { for (const e of run.enemies) killEnemy(e, false); };
   $('d-god').onchange = (e) => { run.god = e.target.checked; };
   $('d-freeze').onchange = (e) => { run.freezeEnemies = e.target.checked; };
-  $('d-auto').onchange = (e) => { run.autoSpawn = e.target.checked; run.time = Math.max(run.time, minute() * 60); };
+  $('d-start').onclick = () => startAt(Number($('d-from').value) || 0, $('d-build').checked);
+  $('d-stop').onclick = () => { startAt(0, false); run.autoSpawn = false; };
+  for (const b of $('debug').querySelectorAll('[data-speed]')) b.onclick = () => { run.testSpeed = Number(b.dataset.speed); };
+}
+
+// Jumps to a minute of a normal run: right enemies, right bosses, and if you
+// like a random build with as many upgrades as people usually have by then
+export function startAt(minute, withBuild) {
+  const { bosses, extraBoss, typicalUpgrades } = data.game;
+  for (const list of ['enemies', 'shots', 'enemyShots', 'warnings', 'chains', 'swings', 'baubles', 'gifts']) run[list] = [];
+  run.time = minute * 60 / run.rules.phaseSpeed;
+  run.bossesSent = bosses.filter((b) => b.minute < minute).length;
+  run.extraBosses = Math.max(0, Math.ceil((minute - extraBoss.firstMinute) / extraBoss.everyMinutes));
+  run.seen = new Set(Object.keys(data.enemies).filter((id) => data.enemies[id].firstMinute < minute));
+  run.spawnTimer = 0;
+  run.autoSpawn = true;
+  if (withBuild) {
+    const next = typicalUpgrades.findIndex(([m]) => m > minute);
+    const [m0, n0] = typicalUpgrades.at(next === -1 ? -1 : next - 1);
+    const [m1, n1] = typicalUpgrades.at(next);
+    const count = Math.round(next === -1 ? n1 : n0 + (n1 - n0) * (minute - m0) / (m1 - m0));
+    run.weapons.length = 0;
+    run.trinkets.length = 0;
+    run.passives = 0;
+    addWeapon(run.character.startingWeapon);
+    for (let i = 0; i < count; i++) {
+      const choices = makeChoices();
+      if (choices.length) applyChoice(pick(choices));
+    }
+    run.level = count + 1;
+    run.xp = 0;
+  }
+  updateStats();
+  run.player.hp = run.stats.maxHp;
 }

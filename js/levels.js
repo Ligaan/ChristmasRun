@@ -2,8 +2,8 @@
 import { data, run, addWeapon, addTrinket, updateStats, maxLevel } from './state.js';
 
 export function xpNeeded(level = run.level) {
-  const { first, step, curve } = data.game.levels;
-  return Math.round(first + step * level + curve * level * level);
+  const { first, step, curve, steep = 0 } = data.game.levels;
+  return Math.round(first + step * level + curve * level ** 2 + steep * level ** 3);
 }
 
 export function checkLevelUp() {

@@ -8,6 +8,8 @@ import { step } from './game.js';
 import { render } from './render.js';
 import { warmFog } from './effects.js';
 import { updateHud, pauseMenu, mainMenu } from './ui.js';
+import { trackRun, trackPlayTime } from './achievements.js';
+import { store } from './save.js';
 import * as debug from './debug.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,7 +25,9 @@ function loop(now) {
     step(dt);
     render(run.paused ? 0 : dt);
     updateHud(dt);
+    trackRun(dt);
   }
+  trackPlayTime(now);
   frames++;
   if (now - fpsTime > 500) {
     $('fps').textContent = run.mode === 'arena' ? Math.round(frames * 1000 / (now - fpsTime)) + ' FPS, ' + run.enemies.length + ' enemies' : '';
@@ -34,7 +38,7 @@ function loop(now) {
 
 document.addEventListener('visibilitychange', () => {
   resetInput();
-  if (document.hidden) { pauseMenu(); pauseAudio(); } else unlockAudio();
+  if (document.hidden) { store(); pauseMenu(); pauseAudio(); } else unlockAudio();
 });
 
 const text = $('start-text');

@@ -154,6 +154,37 @@ tr.mine { color: #f7c948; }
   .levelup .card img { width: 48px; height: 48px; }
 }
 
+.box.wide { width: min(100%, 520px); }
+.card.mod { min-height: 72px; background: #1c2546; border-color: #111831; }
+.card.mod.on { background: #8c1a2a; border-color: #f7c948; }
+.card.mod img { width: 48px; height: 48px; }
+td small { display: block; font-size: 7px; line-height: 1.6; color: #f7c948; }
+.items > img { width: 24px; height: 24px; }
+
+.achievement { display: flex; gap: 12px; align-items: center; padding: 10px; text-align: left; background: #0b1026; }
+.achievement.open { background: #2a2140; }
+.achievement img { width: 48px; height: 48px; flex: none; }
+.achievement:not(.open) img { filter: grayscale(1) brightness(0.45); }
+.achievement span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+.achievement b, #toast b { font-weight: 400; font-size: 11px; color: #8b9cc4; }
+.achievement.open b, #toast b { color: #f7c948; }
+.achievement em, .achievement i, #toast em, #toast i { font-style: normal; font-size: 9px; color: #c6d0ee; }
+.achievement i { font-size: 8px; color: #8b9cc4; }
+.achievement .bar { height: 6px; background: #26335f; }
+.achievement .bar div { height: 100%; background: #63b56a; transform-origin: left; }
+.achievement button { padding: 0 8px; font-size: 8px; background: #2b3658; border-color: #161d36; }
+
+#toast {
+  position: absolute; z-index: 5; left: 50%; top: calc(10px + env(safe-area-inset-top)); width: min(92%, 420px);
+  display: flex; gap: 12px; align-items: center; padding: 10px; pointer-events: none;
+  background: #2a2140; border: 3px solid #f7c948; transform: translateX(-50%);
+}
+#toast img { width: 48px; height: 48px; flex: none; }
+#toast span { display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+#toast i { font-size: 8px; color: #9adcf6; }
+#toast.in { animation: drop 0.35s ease-out; }
+@keyframes drop { from { transform: translate(-50%, -140%); } }
+
 /* --- Gallery and test arena --- */
 .box.gallery { width: min(100%, 900px); margin-top: 0; text-align: left; }
 .tabs, .grid { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -1,11 +1,12 @@
 // All menus and the info on screen while playing.
-import { data, run, maxLevel } from './state.js';
+import { data, run, maxLevel, rulesFor } from './state.js';
 import { save, settings, store } from './save.js';
 import { spriteUrl } from './assets.js';
 import { playSound, playMusic, applyVolumes, quietMusic } from './audio.js';
 import { startRun, pause, events, saveRun } from './game.js';
 import { xpNeeded, describe } from './levels.js';
 import { bossesAlive } from './enemies.js';
+import { isUnlocked, progress, toggleByHand, resetAchievements } from './achievements.js';
 import { drawMinimap } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -40,6 +41,8 @@ const button = (name, text, extra = '') => `<button data-do="${name}" ${extra}>$
 export function mainMenu(openDebug) {
   if (openDebug) mainMenu.debug = openDebug;
   run.playing = false;
+  const { gallery, testArena } = data.build; // see data/build.json
+  const mods = chosenMods();
   $('hud').hidden = true;
   $('debug').hidden = true;
   quietMusic(true);
@@ -47,12 +50,15 @@ export function mainMenu(openDebug) {
     <h1>Christmas<br>Run</h1>
     <p>They want your presents.<br>All of them.</p>
     ${button('play', 'Play', 'class="big"')}
-    ${button('scores', 'Best runs')}
-    ${button('settings', 'Settings')}
-    <div class="row">${button('gallery', 'Gallery', 'class="dim"')}${button('arena', 'Test arena', 'class="dim"')}</div>
+    ${button('mods', mods.length ? `Modifiers: ${mods.length} (score ${bonus(rulesFor(mods).score)})` : 'Modifiers')}
+    <div class="row">${button('scores', 'Best runs')}${button('settings', 'Settings')}</div>
+    ${button('achievements', `Achievements ${unlockedCount()}`)}
+    <div class="row">${gallery ? button('gallery', 'Gallery', 'class="dim"') : ''}${testArena ? button('arena', 'Test arena', 'class="dim"') : ''}</div>
     <small>v${window.GAME_VERSION}</small>`,
   {
     play: () => startRun('normal'),
+    mods: () => modsMenu(),
+    achievements: () => achievementsMenu(mainMenu),
     scores: () => scoresMenu(mainMenu),
     settings: () => settingsMenu(mainMenu),
     gallery: () => mainMenu.debug.gallery(),
@@ -60,9 +66,60 @@ export function mainMenu(openDebug) {
   }, 'title');
 }
 
+const bonus = (value) => 'x' + (Math.round(value * 100) / 100);
+const chosenMods = () => settings.mods.filter((id) => data.modifiers[id]);
+
+function modsMenu() {
+  const mods = chosenMods();
+  const cards = Object.entries(data.modifiers).map(([id, m]) => `
+    <button class="card mod ${mods.includes(id) ? 'on' : ''}" data-do="mod" data-id="${id}" aria-pressed="${mods.includes(id)}">
+      ${icon(m.icon)}<span><b>${m.name}</b><i>Score ${bonus(m.score)}</i><em>${m.text}</em></span></button>`).join('');
+  openMenu(`<h2>Modifiers</h2><p>Make it harder. Score more.</p>${cards}
+    <p class="place">${mods.length ? `${mods.length} on, score ${bonus(rulesFor(mods).score)}` : 'All off'}</p>
+    ${button('play', 'Play', 'class="big"')}${button('back', 'Back')}`, {
+    mod: ({ id }) => {
+      settings.mods = mods.includes(id) ? mods.filter((m) => m !== id) : [...mods, id];
+      store();
+      const { scrollTop } = $('menu');
+      modsMenu();
+      $('menu').scrollTop = scrollTop;
+      openedAt = 0; // no pause between two switches
+    },
+    play: () => startRun('normal'),
+    back: () => mainMenu(),
+  }, 'wide');
+}
+
+const unlockedCount = () => Object.keys(data.achievements).filter(isUnlocked).length + '/' + Object.keys(data.achievements).length;
+
+function achievementsMenu(back) {
+  const tools = data.build.achievementTools;
+  const short = (n) => (n >= 1000 ? Math.floor(n).toLocaleString('en') : Math.floor(n * 100) / 100);
+  const list = Object.entries(data.achievements).map(([id, a]) => {
+    const open = isUnlocked(id);
+    return `<div class="achievement ${open ? 'open' : ''}">${icon(a.icon)}
+      <span><b>${a.name}</b><em>${open ? a.text : 'Hint: ' + a.hint}</em>
+      ${tools ? `<div class="bar"><div style="transform:scaleX(${progress(a) / a.goal})"></div></div>
+        <i>${short(progress(a))} / ${short(a.goal)} ${a.count}</i>${open ? `<em>Hint: ${a.hint}</em>` : `<em>Text: ${a.text}</em>`}` : ''}</span>
+      ${tools ? `<button data-do="toggle" data-id="${id}">${open ? 'Lock' : 'Unlock'}</button>` : ''}</div>`;
+  }).join('');
+  openMenu(`<h2>Achievements</h2><p class="place">${unlockedCount()}</p>${button('back', 'Back')}
+    ${tools ? button('reset', 'Developer: reset all', 'class="dim"') : ''}${list}${button('back', 'Back')}`, {
+    back: () => back(),
+    reset: () => { resetAchievements(); achievementsMenu(back); },
+    toggle: ({ id }) => {
+      toggleByHand(id);
+      const { scrollTop } = $('menu');
+      achievementsMenu(back);
+      $('menu').scrollTop = scrollTop;
+      openedAt = 0;
+    },
+  }, 'wide');
+}
+
 export function scoresMenu(back) {
   const rows = save.runs.map((r, i) => `<tr class="${r.id === run.id ? 'mine' : ''}">
-    <td>${i + 1}</td><td>${number(r.score)}</td><td>${clock(r.time)}</td><td>${number(r.kills)}</td><td>${r.level}</td></tr>`).join('');
+    <td>${i + 1}</td><td>${number(r.score)}${r.mods?.length ? `<small>${bonus(r.bonus)}</small>` : ''}</td><td>${clock(r.time)}</td><td>${number(r.kills)}</td><td>${r.level}</td></tr>`).join('');
   openMenu(`<h2>Best runs</h2>
     ${rows ? `<table><tr><th>#</th><th>Score</th><th>Time</th><th>Kills</th><th>Lvl</th></tr>${rows}</table>` : '<p>No runs yet. Go make some.</p>'}
     ${button('back', 'Back')}`, { back: () => back() });
@@ -115,13 +172,15 @@ function showPause() {
   const stats = Object.entries(STAT_NAMES).map(([key, [label, show]]) => `<span>${label}</span><b>${show(run.stats[key])}</b>`).join('');
   openMenu(`<h2>Paused</h2>
     <div class="items">${loadout()}</div>
+    ${activeMods()}
     <div class="stats">${stats}</div>
     ${button('resume', 'Resume', 'class="big"')}
-    ${button('settings', 'Settings')}
+    <div class="row">${button('achievements', 'Achievements')}${button('settings', 'Settings')}</div>
     <div class="row">${button('restart', 'Restart')}${button('quit', 'Quit')}</div>`,
   {
     resume,
     settings: () => settingsMenu(showPause),
+    achievements: () => achievementsMenu(showPause),
     restart: () => { saveRun(); startRun(run.mode); },
     quit: () => { saveRun(); mainMenu(); },
   });
@@ -129,11 +188,13 @@ function showPause() {
 export function resume() { closeMenu(); pause(false); }
 export const isPauseMenu = () => menuOpen() && !!$('menu').querySelector('[data-do="resume"]');
 
+const activeMods = () => (run.mods.length ? `<div class="items">${run.mods.map((id) => icon(data.modifiers[id].icon)).join('')}</div><p>Score ${bonus(run.rules.score)}</p>` : '');
+
 const summary = (place) => `
   <div class="score">${number(run.score)}</div>
   ${place ? `<p class="place">${place === 1 ? 'New best run!' : 'Number ' + place + ' of your best runs'}</p>` : ''}
   <div class="stats"><span>Time</span><b>${clock(run.time)}</b><span>Kills</span><b>${number(run.kills)}</b><span>Level</span><b>${run.level}</b></div>
-  <div class="items">${loadout()}</div>`;
+  <div class="items">${loadout()}</div>${activeMods()}`;
 
 events.started = () => {
   closeMenu();
@@ -190,7 +251,7 @@ export function updateHud(dt) {
   slow = 0.1;
   $('level').textContent = 'LV ' + run.level;
   $('time').textContent = clock(run.time);
-  $('kills').textContent = number(run.score);
+  $('kills').textContent = number(run.score) + (run.mods.length ? '  ' + bonus(run.rules.score) : '');
   const items = JSON.stringify([...run.weapons, ...run.trinkets].map((i) => [i.id, i.level]));
   if (items !== lastItems) { lastItems = items; $('items').innerHTML = loadout(); }
   updateBossBars();
@@ -234,5 +295,5 @@ window.addEventListener('keydown', (e) => {
     else pauseMenu();
   }
   const cards = $('menu').querySelectorAll('.card');
-  if (/^(Digit|Numpad)[1-3]$/.test(e.code) && cards.length) cards[Number(e.code.slice(-1)) - 1]?.click();
+  if (/^(Digit|Numpad)[1-3]$/.test(e.code) && cards.length && !cards[0].classList.contains('mod')) cards[Number(e.code.slice(-1)) - 1]?.click();
 });
