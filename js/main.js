@@ -8,7 +8,8 @@ import { step } from './game.js';
 import { render } from './render.js';
 import { warmFog } from './effects.js';
 import { updateHud, pauseMenu, mainMenu } from './ui.js';
-import { trackRun, trackPlayTime } from './achievements.js';
+import { usableWeapons } from './bosses.js';
+import { trackRun, trackPlayTime, countGoals } from './achievements.js';
 import { store } from './save.js';
 import * as debug from './debug.js';
 
@@ -44,6 +45,7 @@ document.addEventListener('visibilitychange', () => {
 const text = $('start-text');
 try {
   await loadData();
+  countGoals(usableWeapons().length);
   await Promise.all([loadAssets(), document.fonts.load('8px Pixel').catch(() => {})]);
   warmFog();
   text.textContent = 'Tap or press any key';

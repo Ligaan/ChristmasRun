@@ -72,7 +72,8 @@ export function updateBaubles(dt) {
 }
 
 // --- Presents ---
-export function dropGift(x, y, kind) {
+export function dropGift(x, y, kind, always = false) {
+  if (run.rules.noGifts && !always) return; // Presentless Night
   run.gifts.push({ x, y, kind, age: 0 });
 }
 
@@ -137,6 +138,7 @@ function openGift({ x, y, kind }) {
     for (const b of run.baubles) if (!b.flying) { b.flying = true; b.speed = 0; }
     tell('All XP comes to you!');
   } else if (kind === 'upgrade') {
+    if (!run.won && !run.winIn) run.goldenGifts++; // see the achievement for winning without them
     run.pendingChoices++;
     tell('Free upgrade!');
   }

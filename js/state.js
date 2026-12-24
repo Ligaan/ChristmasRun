@@ -32,7 +32,7 @@ export const run = { playing: false };
 
 // What the chosen modifiers do together
 export function rulesFor(mods) {
-  const rules = { gameSpeed: 1, enemies: 1, xp: 1, phaseSpeed: 1, enemyHealth: 1, enemyDamage: 1, oneHit: false, score: 1 };
+  const rules = { gameSpeed: 1, enemies: 1, xp: 1, phaseSpeed: 1, enemyHealth: 1, enemyDamage: 1, oneHit: false, noGifts: false, score: 1 };
   for (const id of mods) {
     const { effects, score } = data.modifiers[id];
     for (const [name, value] of Object.entries(effects)) {
@@ -54,6 +54,7 @@ export function newRun(mode, mods = [], characterId = 'santa') {
     mods, rules: rulesFor(mods),
     time: 0,                    // what the clock shows
     ticks: 0,                   // the same, but runs faster with Double Speed
+    goldenGifts: 0,             // opened before the last boss died
     testSpeed: 1, kills: 0, score: 0,
     level: 1, xp: 0, pendingChoices: 0, passives: 0,
     character,

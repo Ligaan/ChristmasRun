@@ -8,7 +8,6 @@ import { burst, ring, shake } from './effects.js';
 import { warn, blast, lob, shoot } from './hazards.js';
 import { addBauble, dropGift } from './pickups.js';
 import { makeEnemy } from './enemies.js';
-import { trackBossDeath } from './achievements.js';
 
 let tell = () => {};
 export const onBossMessage = (action) => { tell = action; };
@@ -43,7 +42,7 @@ const moves = {
     const angle = aim(e);
     signal(e, m.look, m.warning, angle);
     playSound(m.look === 'claws' ? 'hiss' : 'growl');
-    blast({ shape: 'cone', x: e.x, y: e.y, radius: m.radius, angle, swing: m.look, power: 5, arc: m.degrees * Math.PI / 180, time: m.warning, damage: m.damage, owner: e, color: 'ff5a30', sound: 'whip' });
+    blast({ shape: 'cone', follow: true, x: e.x, y: e.y, radius: m.radius, angle, swing: m.look, power: 5, arc: m.degrees * Math.PI / 180, time: m.warning, damage: m.damage, owner: e, color: 'ff5a30', sound: 'whip' });
     return m.warning + 0.25;
   },
 
@@ -55,7 +54,7 @@ const moves = {
         const angle = aim(e);
         signal(e, 'glow', m.warning, angle);
         warn({
-          shape: 'line', x: e.x, y: e.y, angle, length: m.length, width: m.width, time: m.warning, owner: e,
+          shape: 'line', x: e.x, y: e.y, angle, length: m.length, width: m.width, time: m.warning, owner: e, follow: true,
           then() {
             e.dash = { x: Math.cos(angle) * m.speed, y: Math.sin(angle) * m.speed, left: m.length / m.speed, damage: m.damage };
             playSound('charge');
@@ -128,7 +127,7 @@ const moves = {
     signal(e, 'chain', m.warning, angle);
     playSound('chain', { pitch: 0.7 });
     blast({
-      shape: 'line', x: e.x, y: e.y, angle, length: m.length, width: m.width, time: m.warning, damage: 0, owner: e, color: '9ba8c4', sound: 'chain', power: 2,
+      shape: 'line', x: e.x, y: e.y, angle, length: m.length, width: m.width, time: m.warning, damage: 0, owner: e, follow: true, color: '9ba8c4', sound: 'chain', power: 2,
       after(w) {
         run.chains.push({ owner: e, angle: w.angle, length: w.length, caught: w.caught, age: 0, time: 0.7 });
         if (!w.caught) return;
@@ -192,8 +191,10 @@ export const darkAbilities = {
   },
   snowball(e, m) {
     const angle = aim(e);
+    e.charging = 1.15; // he may walk, and the marked line walks along; but no other move until it's thrown
+    signal(e, 'glow', 1.1, angle);
     warn({
-      shape: 'line', x: e.x, y: e.y, angle, length: 620, width: 90, time: 1.1, owner: e,
+      shape: 'line', x: e.x, y: e.y, angle, length: 620, width: 90, time: 1.1, owner: e, follow: true,
       then: () => {
         shoot({ x: e.x, y: e.y, vx: Math.cos(angle) * 300, vy: Math.sin(angle) * 300, damage: m.damage * 1.5, sprite: 'dark_snowball', radius: 38, size: 1.05, spin: 8, through: true, life: 3, owner: e });
         playSound('snow_roll');
@@ -243,7 +244,7 @@ export const darkAbilities = {
 
 // ---------- During the fight ----------
 export function startBoss(e, weaponCount) {
-  Object.assign(e, { tasks: [], busy: 0, pose: 0, dash: null, hidden: false, cooldown: 2.5, stolen: 0, loot: [], lastMove: null, tell: null, fought: 0, lastHit: -9, weapons: [] });
+  Object.assign(e, { tasks: [], busy: 0, pose: 0, dash: null, hidden: false, cooldown: 2.5, stolen: 0, loot: [], lastMove: null, tell: null, charging: 0, fought: 0, lastHit: -9, weapons: [] });
   if (e.info.darkWeapons) takeWeapons(e, weaponCount);
   const brings = e.weapons.length === usableWeapons().length ? 'everything' : e.weapons.map((w) => w.info.name).join(', ');
   tell(e.info.name + (brings ? ' brings ' + brings : ' ' + (e.info.arrives || 'is here')));
@@ -267,7 +268,10 @@ function useWeapons(e, dt) {
   const { every, damage } = e.info.darkWeapons;
   for (const weapon of e.weapons) {
     weapon.timer -= dt;
-    if (weapon.timer > 0 || !e.visible || !myTurn(0.5)) continue;
+    if (weapon.timer > 0 || !e.visible) continue;
+    // He can't build a snowball in the middle of another move
+    if (weapon.info.behaviour === 'snowball' && (e.busy > 0 || e.dash)) continue;
+    if (!myTurn(0.5)) continue;
     weapon.timer = every * random(0.85, 1.15) * (e.angry ? 0.75 : 1);
     e.pose = 0.35;
     darkAbilities[weapon.info.behaviour](e, { damage: damage * e.strength });
@@ -315,9 +319,10 @@ export function updateBoss(e, dt, distance) {
   }
 
   if (e.busy > 0) { e.busy -= dt; return 0; }
+  e.charging -= dt;
   if (e.hidden) e.hidden = false;
   e.cooldown -= dt;
-  if (e.cooldown <= 0 && e.visible && myTurn()) {
+  if (e.cooldown <= 0 && e.visible && e.charging <= 0 && myTurn()) {
     let options = info.moves.filter((m) => (!m.onlyAngry || e.angry) && m !== e.lastMove);
     if (!options.length) options = info.moves; // only one move in the list
     const move = pick(options);
@@ -377,7 +382,6 @@ function darkIce(e, dt, distance) {
 }
 
 onBossDeath((e) => {
-  trackBossDeath(e);
   const { info } = e;
   const pieces = 14;
   const each = Math.round((info.xp + e.stolen) / pieces);

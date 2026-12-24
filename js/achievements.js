@@ -44,17 +44,30 @@ export function trackRun(dt) {
   report('level', run.level);
   report('score', Math.round(run.score));
   report('runMinutes', run.time / 60);
-  for (const e of run.enemies) if (e.info.boss) report('boss:' + e.id, 1);
 }
 
 export function trackWin() {
   if (!counts()) return;
   report('wins', 1);
+  if (!run.goldenGifts) report('winsWithoutGold', 1);
   report('modifiersWon', run.mods.length);
 }
 
-export function trackBossDeath(boss) {
-  if (counts() && boss.id === data.game.extraBoss.enemy) report('darkSantaAbilities', boss.weapons.length);
+export function trackKill(enemy) {
+  if (!counts()) return;
+  if (!enemy.info.boss) { report('kills', (save.best.kills || 0) + 1); return; } // all runs together
+  report('boss:' + enemy.id, 1);
+  if (enemy.id === data.game.extraBoss.enemy) report('darkSantaAbilities', enemy.weapons.length);
+}
+
+// "goal": "all" always means all there are, also after you add new ones
+export function countGoals(usableWeapons) {
+  const all = {
+    modifiersWon: Object.keys(data.modifiers).length,
+    darkSantaAbilities: usableWeapons,
+    maxedAtOnce: data.game.slots.weapons + data.game.slots.trinkets,
+  };
+  for (const a of Object.values(data.achievements)) if (a.goal === 'all') a.goal = all[a.count];
 }
 
 // Time with the game open and in front, menus included

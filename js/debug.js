@@ -116,7 +116,7 @@ export function arena() {
   $('d-minus').onclick = () => change(-1);
   $('d-plus').onclick = () => change(1);
   $('d-max').onclick = () => change(99);
-  $('d-drop').onclick = () => dropGift(run.player.x + 70, run.player.y, $('d-gift').value);
+  $('d-drop').onclick = () => dropGift(run.player.x + 70, run.player.y, $('d-gift').value, true);
   $('d-level').onclick = () => { if (!run.paused) { run.level++; run.pendingChoices++; nextChoice(); } };
   $('d-heal').onclick = () => { run.player.hp = run.stats.maxHp; };
   $('d-clear').onclick = () => { for (const e of run.enemies) killEnemy(e, false); };

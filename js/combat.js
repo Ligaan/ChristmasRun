@@ -2,6 +2,7 @@
 import { data, run, random } from './state.js';
 import { playSound } from './audio.js';
 import { burst, number, shake, flashScreen } from './effects.js';
+import { trackKill } from './achievements.js';
 import { dropBaubles } from './pickups.js';
 
 // --- Finding enemies quickly, even with hundreds of them ---
@@ -86,6 +87,7 @@ export function killEnemy(enemy, reward = true) {
   run.score += enemy.info.score * run.rules.score;
   burst(enemy.x, enemy.y - 20, 14, enemy.info.dieColor, 150);
   playSound(enemy.info.dieSound, { gap: 0.06 });
+  trackKill(enemy);
   if (enemy.info.boss) bossDied(enemy);
   else dropBaubles(enemy);
 }

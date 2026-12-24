@@ -154,9 +154,12 @@ export function updateEnemies(dt) {
     let dx = player.x - e.x;
     let dy = player.y - e.y;
 
+    // Busy with a move that was already announced: nothing may shift the spot
+    const planted = e.windup > 0 || e.charging > 0 || (info.boss && e.busy > 0);
+
     // Left behind? Come back in from the other side of the screen.
-    if (Math.abs(dx) > halfW + EDGE + 60) { e.x = player.x + Math.sign(dx) * (halfW + EDGE); e.y += random(-60, 60); dx = player.x - e.x; }
-    if (Math.abs(dy) > halfH + EDGE + 60) { e.y = player.y + Math.sign(dy) * (halfH + EDGE); e.x += random(-60, 60); dy = player.y - e.y; }
+    if (!planted && Math.abs(dx) > halfW + EDGE + 60) { e.x = player.x + Math.sign(dx) * (halfW + EDGE); e.y += random(-60, 60); dx = player.x - e.x; }
+    if (!planted && Math.abs(dy) > halfH + EDGE + 60) { e.y = player.y + Math.sign(dy) * (halfH + EDGE); e.x += random(-60, 60); dy = player.y - e.y; }
     e.visible = Math.abs(dx) < halfW - 8 && dy < halfH - 4 && dy > -halfH + 24;
     if (e.hidden) e.visible = false;
     if (e.asleep) { updateDisguise(e, Math.hypot(dx, dy)); continue; }
@@ -189,6 +192,7 @@ export function updateEnemies(dt) {
       sepX += (e.x - other.x) / d * overlap;
       sepY += (e.y - other.y) / d * overlap;
     });
+    if (planted) sepX = sepY = 0;
     e.x += dirX * speed * dt + sepX * dt * 5;
     e.y += dirY * speed * dt + sepY * dt * 5;
     e.time += dt * Math.max(0.35, Math.abs(speed) / info.speed);
@@ -245,7 +249,7 @@ function updateCharge(e, dt, distance, dirX, dirY) {
     e.windup = charge.warning;
     e.aimX = dirX;
     e.aimY = dirY;
-    warn({ shape: 'line', x: e.x, y: e.y, angle: Math.atan2(dirY, dirX), length: charge.length, width: 30, time: charge.warning, owner: e });
+    warn({ shape: 'line', x: e.x, y: e.y, angle: Math.atan2(dirY, dirX), length: charge.length, width: 30, time: charge.warning, owner: e, follow: true });
   }
   return 1;
 }

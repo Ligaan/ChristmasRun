@@ -115,7 +115,12 @@
     "boss_gift_thief": 1,
     "ach_clock1": 1,
     "boss_krampus": 1,
-    "ach_medal2": 1
+    "ach_medal2": 1,
+    "ach_coal": 1,
+    "mod_no_gifts": 1,
+    "ach_kills1": 1,
+    "ach_kills2": 1,
+    "ach_kills3": 1
   },
   "sounds": {
     "candy_throw": "ability",

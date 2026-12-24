@@ -1,10 +1,11 @@
 {
-  "_help": "Run modifiers. score multiplies the points you get for every kill; with several modifiers they multiply each other. effects: gameSpeed, enemies, xp, phaseSpeed (1.6667 = 3 minute phases), enemyHealth, enemyDamage, oneHit.",
+  "_help": "Run modifiers. score multiplies the points you get for every kill; with several modifiers they multiply each other. effects: gameSpeed, enemies, xp, phaseSpeed (1.6667 = 3 minute phases), enemyHealth, enemyDamage, oneHit, noGifts.",
   "fast": { "name": "Double Speed", "text": "Everything moves and attacks twice as fast. Except the clock.", "icon": "mod_fast", "score": 1.4, "effects": {"gameSpeed": 2} },
   "crowd": { "name": "Full House", "text": "Twice as many enemies.", "icon": "mod_crowd", "score": 1.1, "effects": {"enemies": 2} },
   "less_xp": { "name": "Budget Cuts", "text": "Only half the XP.", "icon": "mod_less_xp", "score": 1.3, "effects": {"xp": 0.5} },
   "short": { "name": "Express Delivery", "text": "Every phase takes 3 minutes instead of 5. Krampus arrives at 12:00.", "icon": "mod_short", "score": 1.3, "effects": {"phaseSpeed": 1.6667} },
   "health": { "name": "Extra Stuffing", "text": "Enemies have double health.", "icon": "mod_health", "score": 1.4, "effects": {"enemyHealth": 2} },
   "damage": { "name": "Sharp Edges", "text": "Enemies deal double damage.", "icon": "mod_damage", "score": 1.2, "effects": {"enemyDamage": 2} },
+  "no_gifts": { "name": "Presentless Night", "text": "No presents at all. If you do see one, run.", "icon": "mod_no_gifts", "score": 1.2, "effects": {"noGifts": true} },
   "one_hit": { "name": "Glass Santa", "text": "Anything that touches you kills you.", "icon": "mod_one_hit", "score": 1.8, "effects": {"oneHit": true} }
 }
