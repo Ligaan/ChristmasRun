@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Xmas Survivors</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#141a33">
+  <meta name="robots" content="noindex">
+  <!-- Makes it open full screen from the phone's Home Screen -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Xmas Survivors">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+  <style>html, body { margin: 0; background: #141a33; }</style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" hidden>
+    <div id="stats"></div>
+    <div id="buttons">
+      <button id="btn-add">+100</button>
+      <button id="btn-clear">Clear</button>
+      <button id="btn-sound">Sound on</button>
+      <button id="btn-full" hidden>Full screen</button>
+    </div>
+  </div>
+
+  <div id="start">
+    <h1>Xmas Survivors</h1>
+    <p id="start-text">Loading...</p>
+    <small id="start-version"></small>
+  </div>
+
+  <script>
+    // Loader: reads version.json fresh every time, then loads every file with
+    // "?v=<version>". This stops phones from running old, cached files.
+    (async function () {
+      const text = document.getElementById('start-text');
+      try {
+        const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('version.json not found');
+        const info = await res.json();
+        window.GAME_VERSION = info.version;
+
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = 'css/style.css?v=' + info.version;
+        document.head.appendChild(css);
+
+        const imports = {};
+        for (const file of info.scripts) imports['./js/' + file] = './js/' + file + '?v=' + info.version;
+        const map = document.createElement('script');
+        map.type = 'importmap';
+        map.textContent = JSON.stringify({ imports });
+        document.head.appendChild(map);
+
+        const main = document.createElement('script');
+        main.type = 'module';
+        main.src = 'js/main.js?v=' + info.version;
+        main.onerror = () => { text.textContent = 'Could not load js/main.js'; };
+        document.body.appendChild(main);
+      } catch (err) {
+        text.textContent = location.protocol === 'file:'
+          ? 'Please open the game with start-server.bat'
+          : 'Loading failed: ' + err.message;
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+{
+  "version": "0.1.0",
+  "scripts": ["config.js", "view.js", "input.js", "audio.js", "assets.js", "testscene.js"]
+}
