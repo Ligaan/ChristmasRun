@@ -69,7 +69,7 @@ const behaviours = {
     addShot('snowball', {
       x: player.x, y: player.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
       damage: weaponStat(weapon, 'damage'), radius: weaponStat(weapon, 'radius'),
-      pull: weaponStat(weapon, 'pull'), life: weaponStat(weapon, 'range') / speed,
+      pull: weaponStat(weapon, 'pull'), safeArea: weaponStat(weapon, 'pullSafeArea'), life: weaponStat(weapon, 'range') / speed,
     });
     playSound('snow_roll');
   },
@@ -187,6 +187,22 @@ function throwPresent(from, toX, toY, values) {
   addShot('present', { x: from.x, y: from.y, fromX: from.x, fromY: from.y, toX, toY, life: 0.65, ...values });
 }
 
+// Pulls an enemy towards something, but never closer to Santa than the safe
+// area. Enemies that reach its edge slide around it instead of through him.
+function pullEnemy(enemy, to, distance, amount, safeArea) {
+  const { player } = run;
+  const before = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+  enemy.x += (to.x - enemy.x) / distance * amount;
+  enemy.y += (to.y - enemy.y) / distance * amount;
+  const dx = enemy.x - player.x;
+  const dy = enemy.y - player.y;
+  const after = Math.hypot(dx, dy) || 0.01;
+  const limit = Math.min(before, safeArea); // already inside? then at least no closer
+  if (after >= limit) return;
+  enemy.x = player.x + dx / after * limit;
+  enemy.y = player.y + dy / after * limit;
+}
+
 // ---------- How each flying thing moves and hits ----------
 const move = {
   candy(s, dt) {
@@ -206,9 +222,7 @@ const move = {
     s.y += s.vy * dt;
     if (s.pull) {
       enemiesNear(s.x, s.y, s.radius * 2.6, (e, distance) => {
-        if (distance < s.radius * 0.6) return;
-        e.x += (s.x - e.x) / distance * s.pull * dt;
-        e.y += (s.y - e.y) / distance * s.pull * dt;
+        if (distance >= s.radius * 0.6) pullEnemy(e, s, distance, s.pull * dt, s.safeArea);
       });
     }
     enemiesNear(s.x, s.y, s.radius, (e) => {

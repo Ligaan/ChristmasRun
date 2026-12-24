@@ -1,7 +1,7 @@
 {
   "_help": "One number per level; it is the total bonus at that level, not an addition. multiply 0.2 = +20%. add 0.2 = +0.2 to the base stat. You can add or remove levels by making the list longer or shorter.",
   "milk": {
-    "name": "Glass of Milk",
+    "name": "Carton of Milk",
     "icon": "icon_milk",
     "description": "More health",
     "stat": "maxHp",

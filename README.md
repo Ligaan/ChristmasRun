@@ -2,7 +2,7 @@
 
 A browser game for PC, iPhone and Android. Plain HTML and JavaScript: nothing to install or compile.
 
-**Now:** v0.2.0, the first playable version: 7 abilities, 9 trinkets, 6 enemies, endless map, best runs, gallery and test arena. Next: 8 more enemies, then the bosses.
+**Now:** v0.2.1, the first playable version: 7 abilities, 9 trinkets, 6 enemies, endless map, best runs, gallery and test arena. Next: 8 more enemies, then the bosses.
 
 ## Test on your PC
 

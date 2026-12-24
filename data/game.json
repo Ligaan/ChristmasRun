@@ -1,7 +1,8 @@
 {
-  "_help": "Rules of a run. Times are in minutes unless the name says seconds.",
+  "_help": "Rules of a run. Times are in minutes unless the name says seconds. difficulty enemyHealth makes every enemy tougher at once: 1.2 = 20% more health.",
   "victoryMinute": 20,
   "difficulty": {
+    "enemyHealth": 1,
     "hpPerMinute": 0.08,
     "damagePerMinute": 0.04,
     "xpPerMinute": 0.8
@@ -12,19 +13,19 @@
     "trinkets": 3
   },
   "spawning": [
-    { "minute": 0, "perSecond": 0.9, "maxAlive": 25 },
-    { "minute": 2, "perSecond": 1.8, "maxAlive": 60 },
-    { "minute": 5, "perSecond": 3.8, "maxAlive": 110 },
-    { "minute": 8, "perSecond": 5.5, "maxAlive": 150 },
-    { "minute": 12, "perSecond": 9, "maxAlive": 210 },
+    { "minute": 0, "perSecond": 0.6, "maxAlive": 18 },
+    { "minute": 2, "perSecond": 1.1, "maxAlive": 40 },
+    { "minute": 5, "perSecond": 2.4, "maxAlive": 85 },
+    { "minute": 8, "perSecond": 4.2, "maxAlive": 130 },
+    { "minute": 12, "perSecond": 8, "maxAlive": 200 },
     { "minute": 16, "perSecond": 13, "maxAlive": 260 },
     { "minute": 20, "perSecond": 17, "maxAlive": 300 }
   ],
   "levels": {
     "_help": "XP needed for the next level = first + step x level + curve x level x level",
-    "first": 2,
-    "step": 4,
-    "curve": 1.7
+    "first": 1,
+    "step": 3,
+    "curve": 1.5
   },
   "xpBaubles": [
     {

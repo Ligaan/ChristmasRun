@@ -11,8 +11,8 @@ const EDGE = 84; // this far outside the screen, a sprite is completely hidden
 
 export function makeEnemy(id, x, y, minute = minutes()) {
   const info = data.enemies[id];
-  const { hpPerMinute, damagePerMinute } = data.game.difficulty;
-  const hp = info.hp * (1 + hpPerMinute) ** minute;
+  const { enemyHealth = 1, hpPerMinute, damagePerMinute } = data.game.difficulty;
+  const hp = info.hp * enemyHealth * (1 + hpPerMinute) ** minute;
   const enemy = {
     id, info, x, y, hp, maxHp: hp, minute,
     damage: info.damage * (1 + damagePerMinute) ** minute,
