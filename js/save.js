@@ -1,0 +1,36 @@
+// Settings and best runs, stored on the player's own device.
+const KEY = 'xmas-survivors';
+const defaults = {
+  settings: {
+    music: 0.6, ability: 0.7, enemy: 0.6, ui: 0.7,
+    track: 'music_krampus_bells',
+    numbers: true, shake: true, storm: true,
+  },
+  runs: [],
+};
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    return { settings: { ...defaults.settings, ...saved.settings }, runs: Array.isArray(saved.runs) ? saved.runs : [] };
+  } catch {
+    return structuredClone(defaults);
+  }
+}
+export const save = load();
+export const settings = save.settings;
+
+export function store() {
+  try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private browsing */ }
+}
+
+// Adds the run, or updates it if it was already saved at the victory screen.
+// Returns its place on the leaderboard (1 = best), or 0 if it isn't on it.
+export function recordRun(entry) {
+  save.runs = save.runs.filter((r) => r.id !== entry.id);
+  save.runs.push(entry);
+  save.runs.sort((a, b) => b.score - a.score || b.time - a.time);
+  save.runs.length = Math.min(save.runs.length, 10);
+  store();
+  return save.runs.indexOf(entry) + 1;
+}

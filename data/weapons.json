@@ -1,0 +1,91 @@
+{
+  "_help": "Every list has 10 numbers: level 1 to level 10. A single number means it never changes. damage, cooldown and sizes are then multiplied by Santa's stats and trinkets. behaviour is the code in js/weapons.js that runs the ability.",
+  "candy": {
+    "name": "Candy Canes",
+    "behaviour": "candy",
+    "icon": "icon_candy",
+    "description": "Throws a sharpened candy cane at the closest enemy.",
+    "maxText": "Throws 3 candy canes at once, non-stop.",
+    "damage": [15, 17, 19, 22, 25, 28, 31, 35, 39, 43],
+    "cooldown": [0.95, 0.9, 0.86, 0.82, 0.77, 0.72, 0.67, 0.62, 0.57, 0.5],
+    "count": [1, 1, 1, 1, 1, 1, 1, 1, 1, 3],
+    "pierce": [1, 1, 2, 2, 2, 3, 3, 3, 4, 5],
+    "speed": 400
+  },
+  "snowball": {
+    "name": "Giant Snowball",
+    "behaviour": "snowball",
+    "icon": "icon_snowball",
+    "description": "Charges up a snowball that rolls over everything in its path.",
+    "maxText": "Drags nearby enemies in while it rolls.",
+    "damage": [26, 35, 45, 54, 63, 73, 82, 91, 101, 110],
+    "radius": [20, 23, 26, 29, 32, 34, 37, 40, 43, 46],
+    "charge": [1.4, 1.32, 1.24, 1.17, 1.09, 1.01, 0.93, 0.86, 0.78, 0.7],
+    "cooldown": [2.4, 2.28, 2.16, 2.03, 1.91, 1.79, 1.67, 1.54, 1.42, 1.3],
+    "range": [380, 400, 420, 440, 460, 480, 500, 520, 540, 560],
+    "speed": 190,
+    "pull": [0, 0, 0, 0, 0, 0, 0, 0, 0, 150]
+  },
+  "hoho": {
+    "name": "Ho Ho Ho",
+    "behaviour": "hoho",
+    "icon": "icon_hoho",
+    "description": "A booming laugh that hurts and pushes back everything around you.",
+    "maxText": "A second shockwave follows the first.",
+    "damage": [14, 19, 24, 29, 34, 38, 43, 48, 53, 58],
+    "radius": [85, 94, 103, 112, 121, 129, 138, 147, 156, 165],
+    "cooldown": [3.6, 3.43, 3.27, 3.1, 2.93, 2.77, 2.6, 2.43, 2.27, 2.1],
+    "knockback": [120, 133, 147, 160, 173, 187, 200, 213, 227, 240],
+    "echo": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+  },
+  "ice": {
+    "name": "Icy Ground",
+    "behaviour": "ice",
+    "icon": "icon_ice",
+    "description": "Freezing ground around you slows and hurts enemies.",
+    "maxText": "Regularly freezes everything on the ice solid.",
+    "damage": [4, 6, 7, 9, 11, 12, 14, 16, 17, 19],
+    "radius": [62, 68, 75, 81, 88, 94, 101, 107, 114, 120],
+    "slow": [0.25, 0.28, 0.31, 0.33, 0.36, 0.39, 0.42, 0.44, 0.47, 0.5],
+    "tick": 0.5,
+    "freeze": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1.1],
+    "freezeEvery": 4
+  },
+  "sleigh": {
+    "name": "Runaway Sleigh",
+    "behaviour": "sleigh",
+    "icon": "icon_sleigh",
+    "description": "The sleigh charges across the whole screen, straight through an enemy.",
+    "maxText": "Can drop a present as it passes.",
+    "damage": [42, 58, 75, 91, 108, 124, 141, 157, 174, 190],
+    "cooldown": [6.5, 6.18, 5.86, 5.53, 5.21, 4.89, 4.57, 4.24, 3.92, 3.6],
+    "width": [34, 36, 38, 40, 42, 44, 46, 48, 50, 52],
+    "speed": 620,
+    "giftChance": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.35]
+  },
+  "presents": {
+    "name": "Explosive Presents",
+    "behaviour": "presents",
+    "icon": "icon_presents",
+    "description": "Lobs a present that blows up in the middle of the crowd.",
+    "maxText": "Each explosion throws out 3 smaller presents.",
+    "damage": [28, 38, 47, 57, 67, 76, 86, 96, 105, 115],
+    "radius": [46, 50, 54, 58, 62, 66, 70, 74, 78, 82],
+    "cooldown": [3.2, 3.07, 2.93, 2.8, 2.67, 2.53, 2.4, 2.27, 2.13, 2.0],
+    "count": [1, 1, 1, 2, 2, 2, 2, 3, 3, 3],
+    "mini": [0, 0, 0, 0, 0, 0, 0, 0, 0, 3]
+  },
+  "wreath": {
+    "name": "Spiked Wreath",
+    "behaviour": "wreath",
+    "icon": "icon_wreath",
+    "description": "A spiked wreath that flies out and comes back to you.",
+    "maxText": "Spins in place at the end of its throw, then returns.",
+    "damage": [14, 18, 22, 27, 31, 35, 39, 44, 48, 52],
+    "cooldown": [2.7, 2.58, 2.46, 2.33, 2.21, 2.09, 1.97, 1.84, 1.72, 1.6],
+    "range": [150, 160, 170, 180, 190, 200, 210, 220, 230, 240],
+    "size": [1.0, 1.07, 1.13, 1.2, 1.27, 1.33, 1.4, 1.47, 1.53, 1.6],
+    "count": [1, 1, 1, 1, 2, 2, 2, 2, 3, 3],
+    "hover": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1.1]
+  }
+}

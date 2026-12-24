@@ -2,7 +2,7 @@
 
 A browser game for PC, iPhone and Android. Plain HTML and JavaScript: nothing to install or compile.
 
-**Now:** v0.1.0, a test scene that checks the setup. The real game comes next.
+**Now:** v0.2.0, the first playable version: 7 abilities, 9 trinkets, 6 enemies, endless map, best runs, gallery and test arena. Next: 8 more enemies, then the bosses.
 
 ## Test on your PC
 
@@ -17,8 +17,8 @@ Opening `index.html` by double-clicking does not work. Browsers block it.
 
 1. On github.com, choose **+ > New repository**. Name it `xmas-survivors`, set it to **Public**, and create it.
 2. Click **uploading an existing file**.
-3. Open this folder, select everything **inside** it, and drag it into the browser. `index.html` must be at the top level of the repository.
-4. Click **Commit changes**.
+3. GitHub accepts at most 100 files at a time. Open this folder, drag in the `assets` folder first, and click **Commit changes**.
+4. Choose **Add file > Upload files**, drag in everything else, and commit. `index.html` must be at the top level of the repository.
 5. Go to **Settings > Pages**. Under **Branch**, choose `main` and `/ (root)`, then **Save**.
 6. After a minute or two the game is at `https://YOUR-NAME.github.io/xmas-survivors/`
 
@@ -30,23 +30,46 @@ Opening `index.html` by double-clicking does not work. Browsers block it.
 
 If you change files yourself, also raise the version in `version.json`. Phones use it to know that they need fresh files.
 
+## Balancing
+
+Open the files in `data/` with any text editor. Save, reload, done.
+
+| File | What you can change |
+|---|---|
+| `characters.json` | Santa's starting stats |
+| `weapons.json` | Abilities: every list has one number per level, 1 to 10 |
+| `trinkets.json` | Trinkets: one number per level |
+| `enemies.json` | Enemies: health, damage, speed, XP, when they appear |
+| `game.json` | Difficulty per minute, spawning, XP needed, presents, boosts, storm, trees and houses |
+| `assets.json` | List of images and sounds |
+
+If the game shows "Typing mistake in ...", a comma or quote is missing in that file.
+
+How the numbers combine: `ability damage x (Santa's damage x (1 + Heavy Gloves) x extra levels x boost)`.
+
+## Adding things
+
+- **Enemy:** put its picture in `assets/sprites/` (64x64 frames side by side: 4 walking, 1 attacking), list it in `assets.json`, and copy an entry in `enemies.json`. No code needed.
+- **Trinket:** add an icon (32x32) and copy an entry in `trinkets.json`. No code needed.
+- **Ability:** copy an entry in `weapons.json`. Reusing an existing `behaviour` needs no code; a new one is a function in `js/weapons.js`.
+- **Character:** copy the entry in `characters.json`. A menu to pick one comes when there is more than one.
+
 ## What is where
 
 | Path | What it is |
 |---|---|
-| `index.html` | The page and the loader |
-| `version.json` | Version number and list of scripts |
-| `js/config.js` | Speeds, zoom and volumes that are safe to tweak |
-| `js/main.js` | Start screen, game loop, buttons, saving |
-| `js/view.js` | Fits the game to any screen |
-| `js/input.js` | Keyboard, mouse and touch joystick |
-| `js/audio.js` | Sounds and music |
-| `js/assets.js` | List of images and sounds |
-| `js/testscene.js` | The test scene, to be replaced by the game |
-| `assets/` | Sprites, sounds, icons and font. Replace a file by keeping its name and size |
+| `index.html`, `version.json` | The page, and the version number with the list of scripts |
+| `js/state.js` | Loads the data files, holds the current run, calculates stats |
+| `js/game.js` | One step of the game, winning and losing |
+| `js/enemies.js`, `js/weapons.js`, `js/combat.js` | Enemies, abilities, damage |
+| `js/pickups.js`, `js/levels.js`, `js/world.js` | XP and presents, level-ups, the map |
+| `js/render.js`, `js/effects.js`, `js/view.js` | Drawing, snowstorm and particles, screen size |
+| `js/ui.js`, `js/debug.js` | Menus, gallery and test arena |
+| `js/input.js`, `js/audio.js`, `js/save.js` | Controls, sound, settings and best runs |
+| `assets/` | Images, sounds, icons and font |
 | `start-server.bat`, `tools/serve.py` | Local test server |
 
 ## Credits
 
-Music: "Jingle Bells" (James Pierpont, 1857), arranged for this game.
+Music: "Krampus Bells" is based on the melody of Mykola Leontovych's "Shchedryk" (1916), arranged for this game. "Night Chase" is original.
 Font: Press Start 2P by CodeMan38, SIL Open Font License (see `assets/fonts/OFL.txt`).

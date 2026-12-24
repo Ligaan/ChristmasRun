@@ -1,4 +1,22 @@
 {
-  "version": "0.1.1",
-  "scripts": ["config.js", "view.js", "input.js", "audio.js", "assets.js", "testscene.js"]
+  "version": "0.2.0",
+  "scripts": [
+    "state.js",
+    "view.js",
+    "input.js",
+    "audio.js",
+    "assets.js",
+    "save.js",
+    "world.js",
+    "combat.js",
+    "effects.js",
+    "enemies.js",
+    "weapons.js",
+    "pickups.js",
+    "levels.js",
+    "render.js",
+    "game.js",
+    "ui.js",
+    "debug.js"
+  ]
 }

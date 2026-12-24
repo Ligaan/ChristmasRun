@@ -1,0 +1,30 @@
+{
+  "_help": "Santa's starting stats. Final stat = (base + additions) x (1 + trinket) x (1 + extra levels) x (boost). cooldown 0.9 means abilities recharge 10% faster. passivePerLevel is the tiny all-round bonus you get once nothing else can be upgraded.",
+  "santa": {
+    "name": "Santa",
+    "sprite": "santa",
+    "icon": "icon_santa",
+    "startingWeapon": "candy",
+    "radius": 11,
+    "stats": {
+      "maxHp": 100,
+      "regen": 0.2,
+      "damage": 1,
+      "speed": 115,
+      "defence": 0,
+      "area": 1,
+      "cooldown": 1,
+      "pickupRange": 60,
+      "xpGain": 1
+    },
+    "passivePerLevel": {
+      "maxHp": 0.01,
+      "regen": 0.01,
+      "damage": 0.01,
+      "speed": 0.002,
+      "area": 0.003,
+      "cooldown": -0.003,
+      "pickupRange": 0.01
+    }
+  }
+}

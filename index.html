@@ -20,19 +20,24 @@
   <canvas id="game"></canvas>
 
   <div id="hud" hidden>
-    <div id="stats"></div>
-    <div id="buttons">
-      <button id="btn-add">+100</button>
-      <button id="btn-clear">Clear</button>
-      <button id="btn-sound">Sound on</button>
-      <button id="btn-full" hidden>Full screen</button>
+    <div id="xp"><div id="xp-fill"></div><span id="level"></span></div>
+    <div id="top">
+      <div id="left">
+        <div id="line"><button id="btn-pause" aria-label="Pause">II</button><div><div id="time"></div><div id="kills"></div></div></div>
+        <div id="items" class="items"></div>
+        <div id="boosts"></div>
+        <div id="fps"></div>
+      </div>
+      <canvas id="minimap" width="200" height="200"></canvas>
     </div>
+    <div id="message"></div>
   </div>
+  <div id="debug" hidden></div>
+  <div id="menu" class="menu" hidden></div>
 
   <div id="start">
     <h1>Xmas Survivors</h1>
     <p id="start-text">Loading...</p>
-    <small id="start-version"></small>
   </div>
 
   <script>

@@ -1,5 +1,8 @@
 // Fits the pixel-art canvas to any screen, with sharp whole-number scaling.
-import { CONFIG } from './config.js';
+
+// How many game pixels fit on the SHORT side of the screen.
+// Smaller = more zoomed in. Sprites always scale by whole numbers to stay sharp.
+const SHORT_SIDE = 480;
 
 const canvas = document.getElementById('game');
 export const ctx = canvas.getContext('2d', { alpha: false });
@@ -23,7 +26,7 @@ function resize() {
   canvas.style.width = canvas.width / dpr + 'px';
   canvas.style.height = canvas.height / dpr + 'px';
 
-  view.scale = Math.max(1, Math.round(Math.min(canvas.width, canvas.height) / CONFIG.viewShortSide));
+  view.scale = Math.max(1, Math.round(Math.min(canvas.width, canvas.height) / SHORT_SIDE));
   view.cssScale = view.scale / dpr;
   view.w = canvas.width / view.scale;
   view.h = canvas.height / view.scale;

@@ -1,0 +1,75 @@
+{
+  "_help": "One number per level; it is the total bonus at that level, not an addition. multiply 0.2 = +20%. add 0.2 = +0.2 to the base stat. You can add or remove levels by making the list longer or shorter.",
+  "milk": {
+    "name": "Glass of Milk",
+    "icon": "icon_milk",
+    "description": "More health",
+    "stat": "maxHp",
+    "mode": "multiply",
+    "levels": [0.15, 0.3, 0.45, 0.6, 0.8]
+  },
+  "cookies": {
+    "name": "Cookies",
+    "icon": "icon_cookies",
+    "description": "Heals you over time",
+    "stat": "regen",
+    "mode": "add",
+    "levels": [0.4, 0.8, 1.3, 1.9, 2.6]
+  },
+  "gloves": {
+    "name": "Heavy Gloves",
+    "icon": "icon_gloves",
+    "description": "More damage",
+    "stat": "damage",
+    "mode": "multiply",
+    "levels": [0.1, 0.2, 0.3, 0.4, 0.55]
+  },
+  "cola": {
+    "name": "Christmas Cola",
+    "icon": "icon_cola",
+    "description": "Faster running",
+    "stat": "speed",
+    "mode": "multiply",
+    "levels": [0.06, 0.12, 0.18, 0.24, 0.3]
+  },
+  "suit": {
+    "name": "Padded Suit",
+    "icon": "icon_suit",
+    "description": "Take less damage",
+    "stat": "defence",
+    "mode": "add",
+    "levels": [0.07, 0.14, 0.21, 0.28, 0.36]
+  },
+  "glasses": {
+    "name": "Reading Glasses",
+    "icon": "icon_glasses",
+    "description": "Bigger abilities",
+    "stat": "area",
+    "mode": "multiply",
+    "levels": [0.08, 0.16, 0.24, 0.32, 0.42]
+  },
+  "helper": {
+    "name": "Helper Elf",
+    "icon": "icon_helper",
+    "description": "Abilities recharge faster",
+    "stat": "cooldown",
+    "mode": "multiply",
+    "levels": [-0.06, -0.12, -0.18, -0.24, -0.32]
+  },
+  "star": {
+    "name": "Tree Star",
+    "icon": "icon_star",
+    "description": "Pick up baubles from further away",
+    "stat": "pickupRange",
+    "mode": "multiply",
+    "levels": [0.3, 0.6, 1, 1.5, 2.2]
+  },
+  "list": {
+    "name": "Naughty List",
+    "icon": "icon_list",
+    "description": "More XP",
+    "stat": "xpGain",
+    "mode": "multiply",
+    "levels": [0.08, 0.16, 0.24, 0.32, 0.42]
+  }
+}

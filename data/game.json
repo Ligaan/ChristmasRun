@@ -1,0 +1,144 @@
+{
+  "_help": "Rules of a run. Times are in minutes unless the name says seconds.",
+  "victoryMinute": 20,
+  "difficulty": {
+    "hpPerMinute": 0.08,
+    "damagePerMinute": 0.04,
+    "xpPerMinute": 0.8
+  },
+  "defenceCap": 0.5,
+  "slots": {
+    "weapons": 3,
+    "trinkets": 3
+  },
+  "spawning": [
+    { "minute": 0, "perSecond": 0.9, "maxAlive": 25 },
+    { "minute": 2, "perSecond": 1.8, "maxAlive": 60 },
+    { "minute": 5, "perSecond": 3.8, "maxAlive": 110 },
+    { "minute": 8, "perSecond": 5.5, "maxAlive": 150 },
+    { "minute": 12, "perSecond": 9, "maxAlive": 210 },
+    { "minute": 16, "perSecond": 13, "maxAlive": 260 },
+    { "minute": 20, "perSecond": 17, "maxAlive": 300 }
+  ],
+  "levels": {
+    "_help": "XP needed for the next level = first + step x level + curve x level x level",
+    "first": 2,
+    "step": 4,
+    "curve": 1.7
+  },
+  "xpBaubles": [
+    {
+      "value": 1,
+      "sprite": "xp1"
+    },
+    {
+      "value": 5,
+      "sprite": "xp2"
+    },
+    {
+      "value": 10,
+      "sprite": "xp3"
+    },
+    {
+      "value": 25,
+      "sprite": "xp4"
+    },
+    {
+      "value": 50,
+      "sprite": "xp5"
+    }
+  ],
+  "mapGifts": {
+    "areaSize": 600,
+    "chance": 0.55,
+    "weights": {
+      "health": 45,
+      "boost": 35,
+      "magnet": 8,
+      "upgrade": 12
+    },
+    "healPart": 0.3
+  },
+  "boosts": [
+    {
+      "name": "Double damage",
+      "stat": "damage",
+      "multiply": 2,
+      "seconds": 15
+    },
+    {
+      "name": "Sugar rush",
+      "stat": "speed",
+      "multiply": 1.35,
+      "seconds": 15
+    },
+    {
+      "name": "Rapid fire",
+      "stat": "cooldown",
+      "multiply": 0.6,
+      "seconds": 15
+    },
+    {
+      "name": "Everything bigger",
+      "stat": "area",
+      "multiply": 1.4,
+      "seconds": 15
+    }
+  ],
+  "storm": {
+    "flakes": 340,
+    "wind": 210,
+    "fog": 0.26,
+    "gustEverySeconds": 22
+  },
+  "props": [
+    {
+      "sprite": "pine1",
+      "weight": 22,
+      "radius": 11
+    },
+    {
+      "sprite": "pine2",
+      "weight": 22,
+      "radius": 11
+    },
+    {
+      "sprite": "deadtree1",
+      "weight": 11,
+      "radius": 8
+    },
+    {
+      "sprite": "deadtree2",
+      "weight": 11,
+      "radius": 8
+    },
+    {
+      "sprite": "rock1",
+      "weight": 12,
+      "radius": 19
+    },
+    {
+      "sprite": "rock2",
+      "weight": 7,
+      "radius": 31
+    },
+    {
+      "sprite": "gravestone",
+      "weight": 8,
+      "radius": 12
+    },
+    {
+      "sprite": "lamp",
+      "weight": 6,
+      "radius": 6,
+      "light": 46
+    },
+    {
+      "sprite": "house",
+      "weight": 5,
+      "box": [100, 42],
+      "light": 40
+    }
+  ],
+  "propChance": 0.55
+}

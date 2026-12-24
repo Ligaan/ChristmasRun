@@ -1,112 +1,60 @@
-// Starts everything: loading, start screen, game loop, buttons and pausing.
-import { CONFIG } from './config.js';
-import { view } from './view.js';
-import { input, updateInput, resetInput } from './input.js';
-import { sound, unlockAudio, pauseAudio, playSound, startMusic, setMuted } from './audio.js';
+// Starts everything and keeps the game running.
+import { run, data, loadData } from './state.js';
 import { loadAssets } from './assets.js';
-import * as scene from './testscene.js';
+import { resetInput } from './input.js';
+import { pauseAudio, unlockAudio, playMusic } from './audio.js';
+import { settings } from './save.js';
+import { step } from './game.js';
+import { render } from './render.js';
+import { warmFog } from './effects.js';
+import { updateHud, pauseMenu, mainMenu } from './ui.js';
+import * as debug from './debug.js';
 
 const $ = (id) => document.getElementById(id);
-let running = false;
 let lastTime = 0;
-
-// --- Saving (can be blocked in private browsing, so never rely on it) ---
-let save = { visits: 0, muted: false };
-let saveWorks = true;
-try {
-  save = { ...save, ...JSON.parse(localStorage.getItem(CONFIG.saveKey) || '{}') };
-} catch { /* start fresh */ }
-function store() {
-  try { localStorage.setItem(CONFIG.saveKey, JSON.stringify(save)); } catch { saveWorks = false; }
-}
-save.visits++;
-store();
-
-// --- Stats box ---
 let frames = 0;
-let statsTime = 0;
-function updateStats(now) {
-  frames++;
-  if (now - statsTime < 500) return;
-  const fps = Math.round(frames * 1000 / (now - statsTime));
-  frames = 0;
-  statsTime = now;
-  $('stats').textContent = [
-    'v' + window.GAME_VERSION,
-    'FPS ' + fps,
-    'Snowmen ' + scene.stats.enemies,
-    'Gifts ' + scene.stats.gifts,
-    'Input ' + input.device,
-    'Audio ' + (sound.muted ? 'muted' : sound.state),
-    'Visits ' + (saveWorks ? save.visits : 'not saved'),
-    'View ' + Math.round(view.w) + 'x' + Math.round(view.h) + ' @' + view.scale,
-  ].join('\n');
-}
+let fpsTime = 0;
 
-// --- Loop ---
 function loop(now) {
   requestAnimationFrame(loop);
-  // Cap long gaps, so nothing jumps after a hiccup
-  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  const dt = Math.min((now - lastTime) / 1000, 0.05); // no big jumps after a hiccup
   lastTime = now;
-  if (running && !document.hidden) {
-    updateInput();
-    scene.update(dt);
+  if (run.playing) {
+    step(dt);
+    render(run.paused ? 0 : dt);
+    updateHud(dt);
   }
-  scene.draw();
-  updateStats(now);
+  frames++;
+  if (now - fpsTime > 500) {
+    $('fps').textContent = run.mode === 'arena' ? Math.round(frames * 1000 / (now - fpsTime)) + ' FPS, ' + run.enemies.length + ' enemies' : '';
+    frames = 0;
+    fpsTime = now;
+  }
 }
 
-// --- Buttons ---
-function button(id, action) {
-  $(id).addEventListener('click', () => {
-    action();
-    playSound('click');
-    $(id).blur(); // so the space bar doesn't press it again
-  });
-}
-function showMuted() {
-  setMuted(save.muted);
-  $('btn-sound').textContent = save.muted ? 'Sound off' : 'Sound on';
-}
-button('btn-add', () => scene.addEnemies(100));
-button('btn-clear', () => scene.clearEnemies());
-button('btn-sound', () => { save.muted = !save.muted; store(); showMuted(); });
-
-const root = document.documentElement;
-if (document.fullscreenEnabled && root.requestFullscreen) { // not available on iPhone
-  $('btn-full').hidden = false;
-  button('btn-full', () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else root.requestFullscreen().catch(() => {});
-  });
-}
-
-// --- Pause when the tab or app is hidden ---
 document.addEventListener('visibilitychange', () => {
   resetInput();
-  if (document.hidden) pauseAudio();
-  else if (running) unlockAudio();
+  if (document.hidden) { pauseMenu(); pauseAudio(); } else unlockAudio();
 });
 
-// --- Start ---
-function start() {
-  if (running) return;
-  running = true;
-  unlockAudio();
-  startMusic('music');
-  $('start').hidden = true;
-  $('hud').hidden = false;
-}
-
-$('start-version').textContent = 'v' + window.GAME_VERSION;
-showMuted();
+const text = $('start-text');
 try {
-  await loadAssets();
-  $('start-text').textContent = 'Tap or press any key to start';
-  $('start').addEventListener('click', start);
-  window.addEventListener('keydown', start, { once: true });
+  await loadData();
+  await Promise.all([loadAssets(), document.fonts.load('8px Pixel').catch(() => {})]);
+  warmFog();
+  text.textContent = 'Tap or press any key';
+  const begin = () => {
+    window.removeEventListener('keydown', begin);
+    $('start').remove();
+    unlockAudio();
+    playMusic(settings.track);
+    mainMenu(debug);
+  };
+  $('start').addEventListener('click', begin);
+  window.addEventListener('keydown', begin);
   requestAnimationFrame(loop);
+  window.game = { run, data, step }; // for tinkering in the browser console
 } catch (err) {
-  $('start-text').textContent = err.message;
+  text.textContent = err.message;
+  console.error(err);
 }

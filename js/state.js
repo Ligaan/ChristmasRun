@@ -1,0 +1,86 @@
+// The editable JSON files (data), and everything about the current run (run).
+export const data = {};
+const FILES = ['assets', 'game', 'characters', 'weapons', 'trinkets', 'enemies'];
+
+export async function loadData() {
+  await Promise.all(FILES.map(async (name) => {
+    const res = await fetch('data/' + name + '.json?v=' + window.GAME_VERSION);
+    if (!res.ok) throw new Error('Missing file: data/' + name + '.json');
+    try {
+      data[name] = await res.json();
+    } catch (err) {
+      throw new Error('Typing mistake in data/' + name + '.json: ' + err.message);
+    }
+    for (const key of Object.keys(data[name])) if (key.startsWith('_')) delete data[name][key];
+  }));
+}
+
+export const random = (min, max) => min + Math.random() * (max - min);
+export const pick = (list) => list[Math.floor(Math.random() * list.length)];
+export const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+export function pickWeighted(list, roll = Math.random()) {
+  let left = roll * list.reduce((sum, item) => sum + item.weight, 0);
+  for (const item of list) if ((left -= item.weight) < 0) return item;
+  return list[list.length - 1];
+}
+
+export const run = { playing: false };
+
+export function newRun(mode, characterId = 'santa') {
+  const character = data.characters[characterId];
+  Object.assign(run, {
+    mode,                       // 'normal' or 'arena'
+    playing: true, paused: false, over: false, won: false,
+    id: Date.now(), seed: Math.floor(Math.random() * 1e9),
+    time: 0, kills: 0, score: 0,
+    level: 1, xp: 0, pendingChoices: 0, passives: 0,
+    character,
+    player: { x: 0, y: 0, hp: 0, radius: character.radius, left: false, moving: false, time: 0, hurt: 0 },
+    weapons: [], trinkets: [], boosts: [], stats: {},
+    enemies: [], shots: [], enemyShots: [], baubles: [], gifts: [],
+    areas: new Set(),           // map areas that already got their presents
+    seen: new Set(),            // enemy kinds that have appeared
+    spawnTimer: 0,
+    god: false, autoSpawn: mode === 'normal', freezeEnemies: false,
+  });
+  addWeapon(character.startingWeapon);
+  updateStats();
+  run.player.hp = run.stats.maxHp;
+}
+
+export const minutes = () => run.time / 60;
+
+export function addWeapon(id) { run.weapons.push({ id, level: 1, info: data.weapons[id], timer: 0.4 }); }
+export function addTrinket(id) { run.trinkets.push({ id, level: 1, info: data.trinkets[id] }); }
+
+// (base + additions) x trinkets x extra levels x boosts
+export function updateStats() {
+  const { stats, passivePerLevel } = run.character;
+  for (const name of Object.keys(stats)) {
+    let add = 0;
+    let multiply = 1;
+    for (const { info, level } of run.trinkets) {
+      if (info.stat !== name) continue;
+      if (info.mode === 'add') add += info.levels[level - 1];
+      else multiply *= 1 + info.levels[level - 1];
+    }
+    const passive = (passivePerLevel[name] || 0) * run.passives;
+    multiply *= name === 'cooldown' ? Math.max(0.5, 1 + passive) : 1 + passive;
+    for (const boost of run.boosts) if (boost.stat === name) multiply *= boost.multiply;
+    run.stats[name] = (stats[name] + add) * multiply;
+  }
+  run.stats.defence = Math.min(run.stats.defence, data.game.defenceCap);
+}
+
+// One number of an ability at its level, with Santa's stats included
+const SCALED_BY = {
+  damage: 'damage', cooldown: 'cooldown', charge: 'cooldown',
+  radius: 'area', width: 'area', size: 'area', range: 'area',
+};
+export function weaponStat(weapon, name) {
+  const value = weapon.info[name];
+  const base = Array.isArray(value) ? value[weapon.level - 1] : value;
+  return SCALED_BY[name] ? base * run.stats[SCALED_BY[name]] : base;
+}
+export const maxLevel = (item) => (item.info || item).levels?.length || 10;

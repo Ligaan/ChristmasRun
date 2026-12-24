@@ -1,0 +1,116 @@
+// Tools for testing: the gallery (look at and listen to everything) and the
+// controls of the test arena.
+import { data, run, minutes, addWeapon, addTrinket, updateStats, maxLevel } from './state.js';
+import { sprites } from './assets.js';
+import { playSound, playMusic, stopMusic, quietMusic } from './audio.js';
+import { openMenu, mainMenu } from './ui.js';
+import { settings } from './save.js';
+import { spawnGroup } from './enemies.js';
+import { killEnemy } from './combat.js';
+import { dropGift } from './pickups.js';
+import { nextChoice } from './game.js';
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- Gallery ----------
+const usedBy = (group) => Object.entries(data[group]).map(([id, info]) => ({ id, sprite: info.sprite || info.icon, info }));
+const spriteList = (test) => Object.keys(data.assets.sprites).filter(test).map((id) => ({ id, sprite: id }));
+const isProp = (id) => data.game.props.some((p) => p.sprite === id) || id === 'decals' || id === 'ground';
+const isItem = (id) => /^(shot_|xp|pickup_|snowball|wreath|sleigh)/.test(id);
+
+const TABS = {
+  Santa: () => usedBy('characters'),
+  Enemies: () => usedBy('enemies'),
+  Abilities: () => usedBy('weapons'),
+  Trinkets: () => usedBy('trinkets'),
+  Items: () => spriteList(isItem),
+  Map: () => spriteList(isProp),
+  Sounds: null,
+};
+
+let timer = 0;
+export function gallery(tab = 'Santa') {
+  clearInterval(timer);
+  const tabs = Object.keys(TABS).map((t) => `<button data-do="tab" data-tab="${t}" class="${t === tab ? 'on' : ''}">${t}</button>`).join('');
+  let body;
+  if (tab === 'Sounds') {
+    const music = Object.entries(data.assets.music).map(([id, m]) => `<button data-do="music" data-id="${id}">${m.name}</button>`).join('');
+    const sounds = Object.entries(data.assets.sounds).map(([id, kind]) => `<button data-do="sound" data-id="${id}">${id}<i>${kind}</i></button>`).join('');
+    body = `<h3>Music</h3><div class="grid">${music}<button data-do="stop">Stop</button></div><h3>Sounds</h3><div class="grid">${sounds}</div>`;
+  } else {
+    body = TABS[tab]().map(({ id, sprite, info }) => `<div class="entry">
+      <canvas data-sprite="${sprite}"></canvas>
+      <div><b>${info?.name || id}</b><i>${id}${sprite === id ? '' : ' / ' + sprite}.png, ${sprites[sprite].w}x${sprites[sprite].h}, ${sprites[sprite].frames} frame(s)</i>
+      ${info ? `<pre>${JSON.stringify(info, null, 1).replace(/\[\s+([^\]]*?)\s+\]/g, (m, t) => '[' + t.replace(/\s+/g, ' ') + ']').replace(/[{}"]/g, '').replace(/,\n/g, '\n')}</pre>` : ''}</div>
+    </div>`).join('');
+  }
+  openMenu(`<div class="tabs">${button('back', 'Back')}${tabs}</div>${body}`, {
+    back: () => { clearInterval(timer); playMusic(settings.track); mainMenu(); },
+    tab: ({ tab: t }) => gallery(t),
+    sound: ({ id }) => playSound(id),
+    music: ({ id }) => { quietMusic(false); stopMusic(); playMusic(id); },
+    stop: () => stopMusic(),
+  }, 'gallery');
+
+  let frame = 0;
+  const animate = () => {
+    for (const canvas of $('menu').querySelectorAll('canvas')) {
+      const { image, w, h, frames } = sprites[canvas.dataset.sprite];
+      if (canvas.width !== w) { canvas.width = w; canvas.height = h; const zoom = w > 90 ? 1 : 2; canvas.style.width = w * zoom + 'px'; }
+      const c = canvas.getContext('2d');
+      c.clearRect(0, 0, w, h);
+      c.drawImage(image, (frame % frames) * w, 0, w, h, 0, 0, w, h);
+    }
+    frame++;
+  };
+  animate();
+  timer = setInterval(animate, 200);
+}
+const button = (name, text) => `<button data-do="${name}">${text}</button>`;
+
+// ---------- Test arena ----------
+export function arena() {
+  const options = (group) => Object.entries(data[group]).map(([id, info]) => `<option value="${id}">${info.name}</option>`).join('');
+  $('debug').innerHTML = `
+    <button id="d-toggle">Test tools</button>
+    <div id="d-panel" class="menu">
+      <div class="row"><select id="d-enemy">${options('enemies')}</select></div>
+      <div class="row"><button data-n="1">Spawn 1</button><button data-n="10">10</button><button data-n="50">50</button></div>
+      <label>Strength of minute <input id="d-minute" type="number" min="0" max="60" value="0"></label>
+      <div class="row"><select id="d-item"><optgroup label="Abilities">${options('weapons')}</optgroup><optgroup label="Trinkets">${options('trinkets')}</optgroup></select></div>
+      <div class="row"><button id="d-minus">Level -</button><button id="d-plus">Level +</button><button id="d-max">Max</button></div>
+      <div class="row"><select id="d-gift">${Object.keys(data.game.mapGifts.weights).map((k) => `<option>${k}</option>`).join('')}</select><button id="d-drop">Drop</button></div>
+      <div class="row"><button id="d-level">Level up</button><button id="d-heal">Heal</button><button id="d-clear">Kill all</button></div>
+      <label class="check"><input type="checkbox" id="d-god">Can't be hurt</label>
+      <label class="check"><input type="checkbox" id="d-freeze">Enemies stand still</label>
+      <label class="check"><input type="checkbox" id="d-auto">Normal spawning</label>
+    </div>`;
+  const minute = () => Number($('d-minute').value) || 0;
+  $('d-toggle').onclick = () => { $('d-panel').hidden = !$('d-panel').hidden; };
+  for (const b of $('debug').querySelectorAll('[data-n]')) b.onclick = () => spawnGroup($('d-enemy').value, Number(b.dataset.n), minute());
+
+  const change = (amount) => {
+    const id = $('d-item').value;
+    const kind = data.weapons[id] ? 'weapons' : 'trinkets';
+    const item = run[kind].find((i) => i.id === id);
+    const top = maxLevel(data[kind][id]);
+    if (!item && amount > 0) { // no slot limit here
+      (kind === 'weapons' ? addWeapon : addTrinket)(id);
+      if (amount > 1) run[kind].at(-1).level = top;
+    } else if (item) {
+      item.level = Math.min(top, item.level + amount);
+      if (item.level < 1) run[kind] = run[kind].filter((i) => i !== item);
+    }
+    updateStats();
+  };
+  $('d-minus').onclick = () => change(-1);
+  $('d-plus').onclick = () => change(1);
+  $('d-max').onclick = () => change(99);
+  $('d-drop').onclick = () => dropGift(run.player.x + 70, run.player.y, $('d-gift').value);
+  $('d-level').onclick = () => { if (!run.paused) { run.level++; run.pendingChoices++; nextChoice(); } };
+  $('d-heal').onclick = () => { run.player.hp = run.stats.maxHp; };
+  $('d-clear').onclick = () => { for (const e of run.enemies) killEnemy(e, false); };
+  $('d-god').onchange = (e) => { run.god = e.target.checked; };
+  $('d-freeze').onchange = (e) => { run.freezeEnemies = e.target.checked; };
+  $('d-auto').onchange = (e) => { run.autoSpawn = e.target.checked; run.time = Math.max(run.time, minute() * 60); };
+}

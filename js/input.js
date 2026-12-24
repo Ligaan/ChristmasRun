@@ -1,6 +1,8 @@
 // One movement direction from any device:
 // WASD / arrow keys, or dragging anywhere with a finger or the mouse.
-import { CONFIG } from './config.js';
+
+export const JOYSTICK_RADIUS = 45; // screen pixels to drag for full speed
+const DEAD_ZONE = 6;
 
 const canvas = document.getElementById('game');
 const keys = new Set();
@@ -17,6 +19,7 @@ const MOVE_KEYS = {
 };
 
 window.addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, select')) return;
   if (!MOVE_KEYS[e.code] || e.ctrlKey || e.metaKey || e.altKey) return;
   e.preventDefault();
   keys.add(e.code);
@@ -56,7 +59,9 @@ window.addEventListener('blur', resetInput);
 for (const name of ['gesturestart', 'contextmenu', 'dblclick']) {
   document.addEventListener(name, (e) => e.preventDefault());
 }
-document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => {
+  if (!e.target.closest?.('.menu')) e.preventDefault(); // menus may scroll
+}, { passive: false });
 
 export function updateInput() {
   let x = 0;
@@ -71,9 +76,9 @@ export function updateInput() {
   if (stick.active) {
     const dx = stick.x - stick.startX;
     const dy = stick.y - stick.startY;
-    if (Math.hypot(dx, dy) > CONFIG.joystickDeadZone) {
-      x = dx / CONFIG.joystickRadius;
-      y = dy / CONFIG.joystickRadius;
+    if (Math.hypot(dx, dy) > DEAD_ZONE) {
+      x = dx / JOYSTICK_RADIUS;
+      y = dy / JOYSTICK_RADIUS;
     }
   }
 
