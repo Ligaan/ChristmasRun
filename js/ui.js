@@ -2,7 +2,7 @@
 import { data, run, maxLevel, rulesFor } from './state.js';
 import { save, settings, store } from './save.js';
 import { spriteUrl } from './assets.js';
-import { playSound, playMusic, applyVolumes, quietMusic } from './audio.js';
+import { playSound, playMusic, applyVolumes, quietMusic, applySilentMode, canPlayInSilentMode, soundStatus } from './audio.js';
 import { startRun, pause, events, saveRun } from './game.js';
 import { xpNeeded, describe } from './levels.js';
 import { bossesAlive } from './enemies.js';
@@ -133,10 +133,12 @@ export function settingsMenu(back) {
   openMenu(`<h2>Settings</h2>
     ${slider('music', 'Music')}${slider('ability', 'Ability sounds')}${slider('enemy', 'Enemy sounds')}${slider('ui', 'Other sounds')}
     <label>Track<select data-key="track">${tracks}</select></label>
+    ${canPlayInSilentMode ? check('silentMode', 'Sound in silent mode') : ''}
     ${check('numbers', 'Damage numbers')}${check('shake', 'Screen shake')}${check('storm', 'Snowstorm')}${check('warnings', 'Show where attacks land')}
-    ${full}${button('back', 'Back')}`,
+    ${full}${button('testsound', 'Test sound')}<small id="sound-status">Sound: ${soundStatus()}</small>${button('back', 'Back')}`,
   {
     back: () => back(),
+    testsound: () => { playSound('level_up'); setTimeout(() => { if ($('sound-status')) $('sound-status').textContent = 'Sound: ' + soundStatus(); }, 400); },
     full: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}),
   });
   for (const field of $('menu').querySelectorAll('[data-key]')) {
@@ -146,6 +148,7 @@ export function settingsMenu(back) {
       store();
       applyVolumes();
       if (key === 'track') playMusic(settings.track);
+      if (key === 'silentMode') applySilentMode();
     });
     field.addEventListener('change', () => {
       const example = { ability: 'hoho', enemy: 'die_snow', ui: 'level_up' }[field.dataset.key];
