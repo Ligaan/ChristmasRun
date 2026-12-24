@@ -5,7 +5,7 @@ import { spriteUrl } from './assets.js';
 import { playSound, playMusic, applyVolumes, quietMusic } from './audio.js';
 import { startRun, pause, events, saveRun } from './game.js';
 import { xpNeeded, describe } from './levels.js';
-import { bossAlive } from './enemies.js';
+import { bossesAlive } from './enemies.js';
 import { drawMinimap } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -76,7 +76,7 @@ export function settingsMenu(back) {
   openMenu(`<h2>Settings</h2>
     ${slider('music', 'Music')}${slider('ability', 'Ability sounds')}${slider('enemy', 'Enemy sounds')}${slider('ui', 'Other sounds')}
     <label>Track<select data-key="track">${tracks}</select></label>
-    ${check('numbers', 'Damage numbers')}${check('shake', 'Screen shake')}${check('storm', 'Snowstorm')}
+    ${check('numbers', 'Damage numbers')}${check('shake', 'Screen shake')}${check('storm', 'Snowstorm')}${check('warnings', 'Show where attacks land')}
     ${full}${button('back', 'Back')}`,
   {
     back: () => back(),
@@ -193,18 +193,40 @@ export function updateHud(dt) {
   $('kills').textContent = number(run.score);
   const items = JSON.stringify([...run.weapons, ...run.trinkets].map((i) => [i.id, i.level]));
   if (items !== lastItems) { lastItems = items; $('items').innerHTML = loadout(); }
-  const boss = bossAlive();
-  $('boss').hidden = !boss;
-  $('boss').style.marginBottom = run.mode === 'arena' ? '56px' : ''; // room for the test tools
-  if (boss) {
-    $('boss-name').textContent = boss.info.name;
-    $('boss-fill').style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
-  }
+  updateBossBars();
   $('boosts').textContent = run.boosts.map((b) => b.name + ' ' + Math.ceil(b.left)).join('\n');
   drawMinimap();
 }
 
-$('btn-pause').addEventListener('click', () => { playSound('click'); pauseMenu(); });
+// One bar per boss, first come first. With more than three, bosses of the same
+// kind share a bar.
+let barsKey = '';
+function updateBossBars() {
+  const bosses = bossesAlive();
+  const groups = [];
+  for (const boss of bosses) {
+    const same = bosses.length > 3 && groups.find((g) => g[0].id === boss.id);
+    if (same) same.push(boss);
+    else groups.push([boss]);
+  }
+  const box = $('bosses');
+  const key = groups.map((g) => g[0].id + g.length + (g[0].weapons || []).map((w) => w.info.icon)).join();
+  if (key !== barsKey) {
+    barsKey = key;
+    box.className = groups.length > 1 ? 'many' : '';
+    box.innerHTML = groups.map((g) => `<div class="boss"><span>${g[0].info.name}${g.length > 1 ? ' x' + g.length : ''}
+      ${g[0].weapons.map((w) => icon('dark_' + w.info.icon)).join('')}</span><div class="bar"><div></div></div></div>`).join('');
+  }
+  box.style.marginBottom = run.mode === 'arena' ? '56px' : ''; // room for the test tools
+  groups.forEach((g, i) => {
+    const part = g.reduce((sum, b) => sum + Math.max(0, b.hp), 0) / g.reduce((sum, b) => sum + b.maxHp, 0);
+    box.children[i].querySelector('.bar div').style.transform = `scaleX(${part})`;
+  });
+}
+
+$('btn-pause').addEventListener('click', () => {
+  $('btn-pause').blur(); // so Space and Enter don't press it again
+  playSound('click'); pauseMenu(); });
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'Escape' || e.code === 'KeyP') {

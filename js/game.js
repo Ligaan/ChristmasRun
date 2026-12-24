@@ -6,7 +6,7 @@ import { playMusic, playSound, quietMusic } from './audio.js';
 import { blockByProps } from './world.js';
 import { healPlayer } from './combat.js';
 import { updateEffects, clearEffects, burst } from './effects.js';
-import { updateSpawning, updateEnemies, bossAlive } from './enemies.js';
+import { updateSpawning, updateEnemies, bossesAlive } from './enemies.js';
 import { updateHazards } from './hazards.js';
 import { onBossMessage } from './bosses.js';
 import { updateWeapons } from './weapons.js';
@@ -61,7 +61,7 @@ export function step(dt) {
 // Bosses have their own music
 function chooseMusic() {
   const { bossMusic } = data.game;
-  if (!bossAlive()) return playMusic(settings.track);
+  if (!bossesAlive().length) return playMusic(settings.track);
   const other = Object.keys(data.assets.music).find((id) => id !== settings.track);
   return playMusic(bossMusic === settings.track ? other : bossMusic);
 }

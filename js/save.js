@@ -4,7 +4,7 @@ const defaults = {
   settings: {
     music: 0.6, ability: 0.7, enemy: 0.6, ui: 0.7,
     track: 'music_krampus_bells',
-    numbers: true, shake: true, storm: true,
+    numbers: true, shake: true, storm: true, warnings: true,
   },
   runs: [],
 };

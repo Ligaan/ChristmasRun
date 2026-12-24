@@ -1,5 +1,5 @@
 {
-  "_help": "type: melee, ranged or support. firstMinute: when it starts to appear. weight: how common it is. group: how many arrive together. hp and damage grow with time, see difficulty in game.json. support effects: speed (0.4 = 40% faster), armor (0.4 = takes 40% less damage), regen (part of max hp healed per second). charge: storms in a straight line. disguise: looks like a present until you are close. ghost: walks through trees. Bosses (boss: true) have their exact hp and damage here and do not grow with time; rest = seconds between moves, angry = what changes below that part of their health.",
+  "_help": "type: melee, ranged or support. firstMinute: when it starts to appear. weight: how common it is. group: how many arrive together. hp and damage grow with time, see difficulty in game.json. support effects: speed (0.4 = 40% faster), armor (0.4 = takes 40% less damage), regen (part of max hp healed per second). charge: storms in a straight line. disguise: looks like a present until you are close. ghost: walks through trees. Bosses (boss: true) have their exact hp and damage here and do not grow with time; rest = seconds between moves, angry = what changes below that part of their health. darkWeapons: how often (seconds) and how hard Dark Santa uses each of your abilities.",
   "elf_grunt": {
     "name": "Elf Grunt",
     "type": "melee",
@@ -67,15 +67,7 @@
     "knockbackResist": 0.2,
     "dieSound": "die_snow",
     "dieColor": "d6e1f4",
-    "attack": {
-      "range": 210,
-      "cooldown": 3.2,
-      "windup": 0.7,
-      "shotSpeed": 135,
-      "shotSprite": "shot_snow",
-      "shotRadius": 7,
-      "sound": "enemy_throw"
-    }
+    "attack": { "range": 210, "cooldown": 3.2, "windup": 0.7, "shotSpeed": 135, "shotSprite": "shot_snow", "shotRadius": 7, "sound": "enemy_throw" }
   },
   "elf_slinger": {
     "name": "Elf Slinger",
@@ -93,15 +85,7 @@
     "knockbackResist": 0,
     "dieSound": "die_elf",
     "dieColor": "6f32b8",
-    "attack": {
-      "range": 240,
-      "cooldown": 3.6,
-      "windup": 0.6,
-      "shotSpeed": 175,
-      "shotSprite": "shot_bauble",
-      "shotRadius": 6,
-      "sound": "enemy_sling"
-    }
+    "attack": { "range": 240, "cooldown": 3.6, "windup": 0.6, "shotSpeed": 175, "shotSprite": "shot_bauble", "shotRadius": 6, "sound": "enemy_sling" }
   },
   "elf_drummer": {
     "name": "Elf Drummer",
@@ -119,13 +103,7 @@
     "knockbackResist": 0.2,
     "dieSound": "die_elf",
     "dieColor": "8c2030",
-    "aura": {
-      "effect": "speed",
-      "amount": 0.45,
-      "radius": 130,
-      "color": "e2574a",
-      "sound": "drum"
-    },
+    "aura": { "effect": "speed", "amount": 0.45, "radius": 130, "color": "e2574a", "sound": "drum" },
     "keepDistance": 170
   },
   "gift_mimic": {
@@ -164,13 +142,7 @@
     "knockbackResist": 0.4,
     "dieSound": "die_beast",
     "dieColor": "8f6140",
-    "charge": {
-      "range": 250,
-      "warning": 0.75,
-      "speed": 380,
-      "length": 300,
-      "cooldown": 4
-    }
+    "charge": { "range": 250, "warning": 0.75, "speed": 380, "length": 300, "cooldown": 4 }
   },
   "toy_soldier": {
     "name": "Toy Soldier",
@@ -188,16 +160,7 @@
     "knockbackResist": 0,
     "dieSound": "die_wood",
     "dieColor": "bd2b34",
-    "attack": {
-      "range": 290,
-      "cooldown": 4,
-      "windup": 0.9,
-      "shotSpeed": 250,
-      "shotSprite": "shot_bullet",
-      "shotRadius": 5,
-      "pointed": true,
-      "sound": "musket"
-    }
+    "attack": { "range": 290, "cooldown": 4, "windup": 0.9, "shotSpeed": 250, "shotSprite": "shot_bullet", "shotRadius": 5, "pointed": true, "sound": "musket" }
   },
   "polar_bear": {
     "name": "Polar Bear",
@@ -233,13 +196,7 @@
     "ghost": true,
     "dieSound": "ice",
     "dieColor": "bfe6f4",
-    "aura": {
-      "effect": "regen",
-      "amount": 0.12,
-      "radius": 140,
-      "color": "7dff9a",
-      "sound": "carol"
-    },
+    "aura": { "effect": "regen", "amount": 0.12, "radius": 140, "color": "7dff9a", "sound": "carol" },
     "keepDistance": 190
   },
   "bauble_bomber": {
@@ -258,15 +215,7 @@
     "knockbackResist": 0.1,
     "dieSound": "die_cookie",
     "dieColor": "e2574a",
-    "attack": {
-      "range": 270,
-      "cooldown": 4.2,
-      "windup": 0.5,
-      "blastRadius": 48,
-      "flightTime": 1.15,
-      "shotSprite": "shot_lob",
-      "sound": "enemy_throw"
-    }
+    "attack": { "range": 270, "cooldown": 4.2, "windup": 0.5, "blastRadius": 48, "flightTime": 1.15, "shotSprite": "shot_lob", "sound": "enemy_throw" }
   },
   "cursed_tree": {
     "name": "Cursed Tree",
@@ -284,13 +233,7 @@
     "knockbackResist": 1,
     "dieSound": "die_wood",
     "dieColor": "24564f",
-    "aura": {
-      "effect": "armor",
-      "amount": 0.4,
-      "radius": 150,
-      "color": "8fb4ff",
-      "sound": "growl"
-    },
+    "aura": { "effect": "armor", "amount": 0.4, "radius": 150, "color": "8fb4ff", "sound": "growl" },
     "keepDistance": 70
   },
   "krampus_imp": {
@@ -378,7 +321,7 @@
     "angry": { "below": 0.45, "speed": 1.2, "rest": 0.65 },
     "moves": [
       { "type": "pounce", "times": 3, "radius": 88, "warning": 0.95, "damage": 34 },
-      { "type": "cone", "radius": 170, "degrees": 110, "warning": 0.7, "damage": 28 }
+      { "type": "cone", "radius": 170, "degrees": 110, "warning": 0.7, "damage": 28, "look": "claws" }
     ]
   },
   "krampus": {
@@ -401,9 +344,9 @@
     "angry": { "below": 0.5, "speed": 1.35, "rest": 0.65 },
     "moves": [
       { "type": "chain", "length": 430, "width": 46, "warning": 0.85, "damage": 14, "dragSpeed": 620 },
-      { "type": "cone", "radius": 185, "degrees": 140, "warning": 0.8, "damage": 38 },
+      { "type": "cone", "radius": 185, "degrees": 140, "warning": 0.8, "damage": 38, "look": "birch" },
       { "type": "summon", "enemy": "krampus_imp", "count": 8 },
-      { "type": "lobs", "count": 6, "spread": 170, "radius": 56, "warning": 1.15, "damage": 30, "sprite": "shot_lob", "onlyAngry": true }
+      { "type": "lobs", "count": 6, "spread": 170, "radius": 56, "warning": 1.15, "damage": 30, "sprite": "shot_coal", "onlyAngry": true, "size": 1.2, "color": "ff7a1a" }
     ]
   },
   "dark_santa": {
@@ -424,10 +367,10 @@
     "drops": ["upgrade", "health"],
     "rest": 2,
     "angry": { "below": 0.5, "speed": 1.15, "rest": 0.7 },
+    "darkWeapons": { "every": 5.5, "damage": 32 },
     "moves": [
-      { "type": "fan", "count": 3, "degrees": 30, "speed": 260, "damage": 28, "sprite": "shot_dark_candy" },
-      { "type": "charge", "times": 1, "length": 360, "width": 46, "warning": 0.7, "speed": 700, "damage": 36 },
-      { "type": "ability", "damage": 32, "onlyAngry": true }
+      { "type": "fan", "count": 3, "degrees": 30, "speed": 260, "damage": 28, "sprite": "dark_candy" },
+      { "type": "charge", "times": 1, "length": 360, "width": 46, "warning": 0.7, "speed": 700, "damage": 36 }
     ]
   }
 }

@@ -6,7 +6,7 @@ import { settings } from './save.js';
 import { stick, JOYSTICK_RADIUS } from './input.js';
 import { propsIn, hash } from './world.js';
 import { camera, drawRings, drawParticles, drawNumbers, drawStorm } from './effects.js';
-import { drawWarnings, drawEnemyShots } from './hazards.js';
+import { drawWarnings, drawEnemyShots, drawHeld, drawLinks } from './hazards.js';
 import { drawShot, drawAuras, drawCharging } from './weapons.js';
 import { MAP_REACH } from './pickups.js';
 
@@ -25,11 +25,11 @@ export function render(dt) {
   drawRings();
   drawPickups();
   drawStanding();
-  drawEnemyShots((x, y, radius, alpha) => glow(x, y, radius, alpha, 'danger'));
   drawCharging();
   drawParticles();
   drawLights();
   drawStorm(dt);
+  drawEnemyShots((x, y, radius, alpha) => glow(x, y, radius, alpha, 'danger')); // above the snow, so you always see them
   drawEdges();
   drawNumbers();
   drawHealthBar();
@@ -76,8 +76,10 @@ function drawPickups() {
 
 // Everything that stands on the ground, from back to front
 const standing = [];
+let bossCount = 0;
 function drawStanding() {
   standing.length = 0;
+  bossCount = run.enemies.filter((e) => e.info.boss).length;
   propsIn(camera.x - 90, camera.y - 10, camera.x + view.w + 90, camera.y + view.h + 180, standing);
   for (const e of run.enemies) {
     if (Math.abs(e.x - camera.x - view.w / 2) < view.w / 2 + 90 && Math.abs(e.y - camera.y - view.h / 2) < view.h / 2 + 130) standing.push(e);
@@ -127,13 +129,30 @@ function drawEnemy(e) {
   const y = e.y - camera.y;
   if (e.info.boss) glow(x, y - 30, e.radius * 4.5, 0.4, 'danger');
   if (e.iceRadius) { // Dark Santa's own icy ground
-    ctx.fillStyle = 'rgba(120, 40, 160, 0.25)';
+    ctx.fillStyle = 'rgba(130, 30, 170, 0.28)';
+    ctx.strokeStyle = 'rgba(255, 70, 120, 0.9)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(x, y, e.iceRadius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#c58cff';
+    for (let i = 0; i < 16; i++) {
+      const angle = i / 16 * Math.PI * 2 - time * 0.3;
+      const r = e.iceRadius * (i % 2 ? 0.97 : 0.75);
+      ctx.fillRect(snap(x + Math.cos(angle) * r) - 1, snap(y + Math.sin(angle) * r) - 5, 4, 9);
+    }
   }
   if (e.asleep && Math.sin(time * 1.7 + e.time * 9) > 0.97) return drawCharacter(sprite, look, false, 0, x, y); // a quick peek
+  if (e.dash) { // a trail behind a charge
+    for (const [back, alpha] of [[0.12, 0.2], [0.06, 0.4]]) {
+      ctx.globalAlpha = alpha;
+      drawCharacter(sprite, 'normal', e.left, frame, x - e.dash.x * back, y - e.dash.y * back, e.size);
+    }
+    ctx.globalAlpha = 1;
+  }
   drawCharacter(sprite, look, e.left && !e.asleep, frame, x, y, e.size);
+  if (e.info.boss) drawTell(e, sprite, frame, x, y);
   if (e.haste || e.armor || e.regen) { // strengthened by a support enemy
     ctx.fillStyle = e.haste ? '#ff6a5a' : e.armor ? '#8fb4ff' : '#7dff9a';
     const rise = (time * 24 + e.x) % 16;
@@ -149,6 +168,56 @@ function drawEnemy(e) {
   }
 }
 
+// What a boss is about to do, shown on the boss himself: he flashes, and you
+// can see him spin the chain or raise the birch
+function drawTell(e, sprite, frame, x, y) {
+  if (bossCount > 1) { // which health bar belongs to whom
+    ctx.fillStyle = '#0a0a18';
+    ctx.fillRect(snap(x - 26), snap(y + 8), 52, 6);
+    ctx.fillStyle = '#e8404a';
+    ctx.fillRect(snap(x - 25), snap(y + 9), 50 * Math.max(0, e.hp / e.maxHp), 4);
+  }
+  if (!e.tell) return;
+  const { kind, age, angle } = e.tell;
+  const t = Math.min(1, age / e.tell.time);
+  ctx.globalAlpha = 0.2 + 0.35 * t * (0.5 + 0.5 * Math.sin(age * 34));
+  drawCharacter(sprite, 'white', e.left, frame, x, y, e.size);
+  ctx.globalAlpha = 1;
+  glow(x, y - 44, 60 + 70 * t, 0.35 + 0.5 * t, 'fire');
+  const side = Math.cos(angle) < 0 ? -1 : 1;
+  if (kind === 'chain') { // whirls it above his head, faster and faster
+    const turn = age * 9 + age * age * 9;
+    const cx = x + side * 26;
+    const cy = y - 112;
+    ctx.strokeStyle = 'rgba(255, 170, 80, 0.55)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 62, 30, 0, turn - 2.4, turn);
+    ctx.stroke();
+    const ex = cx + Math.cos(turn) * 62;
+    const ey = cy + Math.sin(turn) * 30;
+    const out = Math.atan2(ey - cy, ex - cx);
+    drawLinks(cx, cy, out, Math.hypot(ex - cx, ey - cy));
+    drawHeld('chain_hook', ex, ey, out, 1, -8);
+  }
+  if (kind === 'birch') { // pulls it back, then it comes down
+    const back = angle - side * (0.9 + 0.9 * t);
+    drawHeld('birch', x, y - 40, back + Math.sin(age * 50) * 0.04, 1.15, 14);
+  }
+  if (kind === 'claws') {
+    for (let i = -1; i <= 1; i++) {
+      const cx = x + Math.cos(angle) * 58 + -Math.sin(angle) * i * 15;
+      const cy = y - 26 + Math.sin(angle) * 40 + Math.cos(angle) * i * 15;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(angle) * 30 * t, cy + Math.sin(angle) * 30 * t);
+      ctx.stroke();
+    }
+  }
+}
+
 // --- Light and darkness ---
 const lights = {};
 function lightPicture(kind) {
@@ -156,7 +225,7 @@ function lightPicture(kind) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 64;
     const c = canvas.getContext('2d');
-    const color = kind === 'danger' ? '255, 60, 50' : '255, 190, 100';
+    const color = kind === 'danger' ? '255, 60, 50' : kind === 'fire' ? '255, 120, 40' : '255, 190, 100';
     const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, `rgba(${color}, 0.75)`);
     g.addColorStop(0.4, `rgba(${color}, 0.25)`);

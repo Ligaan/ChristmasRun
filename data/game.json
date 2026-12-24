@@ -1,5 +1,5 @@
 {
-  "_help": "Rules of a run. Times are in minutes unless the name says seconds. difficulty enemyHealth makes every enemy tougher at once: 1.2 = 20% more health.",
+  "_help": "Rules of a run. Times are in minutes unless the name says seconds. difficulty enemyHealth makes every enemy tougher at once: 1.2 = 20% more health. bossTurnSeconds: with several bosses at once, the shortest time between two boss attacks. extraBoss: one more of your abilities on each visit; once he has them all, one more of him on each visit.",
   "difficulty": {
     "enemyHealth": 1,
     "hpPerMinute": 0.08,
@@ -20,6 +20,7 @@
     "strongerEachTime": 0.15
   },
   "spawnDuringBoss": 0.5,
+  "bossTurnSeconds": 0.7,
   "bossMusic": "music_night_chase",
   "defenceCap": 0.5,
   "slots": {

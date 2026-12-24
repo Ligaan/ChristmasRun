@@ -69,7 +69,22 @@
     "dark_santa": 5,
     "shot_bullet": 1,
     "shot_lob": 1,
-    "shot_dark_candy": 1
+    "dark_sleigh": 1,
+    "dark_present": 1,
+    "chain_hook": 1,
+    "dark_ice": 1,
+    "dark_icon_presents": 1,
+    "dark_icon_sleigh": 1,
+    "dark_icon_wreath": 1,
+    "dark_wreath": 1,
+    "dark_icon_hoho": 1,
+    "shot_coal": 1,
+    "birch": 1,
+    "dark_icon_candy": 1,
+    "dark_snowball": 1,
+    "dark_candy": 1,
+    "dark_icon_ice": 1,
+    "dark_icon_snowball": 1
   },
   "sounds": {
     "candy_throw": "ability",

@@ -7,13 +7,14 @@ import { blockByProps } from './world.js';
 import { enemiesNear, hurtPlayer, rebuildGrid } from './combat.js';
 import { ring, burst } from './effects.js';
 import { warn, lob, shoot } from './hazards.js';
-import { startBoss, updateBoss } from './bosses.js';
+import { startBoss, updateBoss, usableWeapons } from './bosses.js';
 
 const EDGE = 84; // this far outside the screen, a sprite is completely hidden
 
-export const bossAlive = () => run.enemies.find((e) => e.info.boss && !e.dead);
+// In the order they arrived
+export const bossesAlive = () => run.enemies.filter((e) => e.info.boss && !e.dead);
 
-export function makeEnemy(id, x, y, minute = minutes(), strength = 1) {
+export function makeEnemy(id, x, y, minute = minutes(), strength = 1, weaponCount = 1) {
   const info = data.enemies[id];
   const { enemyHealth = 1, hpPerMinute, damagePerMinute } = data.game.difficulty;
   if (info.boss) minute = 0; // bosses have their exact numbers in enemies.json
@@ -21,7 +22,7 @@ export function makeEnemy(id, x, y, minute = minutes(), strength = 1) {
   const enemy = {
     id, info, x, y, hp, maxHp: hp, minute,
     damage: info.damage * strength * (1 + damagePerMinute) ** minute,
-    radius: info.radius, size: 1, asleep: !!info.disguise, hidden: false, dash: null,
+    strength, radius: info.radius, size: 1, asleep: !!info.disguise, hidden: false, dash: null,
     time: random(0, 1), left: false, visible: false, dead: false,
     flash: 0, pushX: 0, pushY: 0, touch: 0,
     slow: 0, slowTime: 0, frozen: 0,
@@ -29,7 +30,7 @@ export function makeEnemy(id, x, y, minute = minutes(), strength = 1) {
     cooldown: random(0.5, 1.5), windup: 0, side: Math.random() < 0.5 ? -1 : 1,
   };
   run.enemies.push(enemy);
-  if (info.boss) startBoss(enemy);
+  if (info.boss) startBoss(enemy, weaponCount);
   return enemy;
 }
 
@@ -47,7 +48,12 @@ function placeOutside(who) {
   }
 }
 
-export function spawnGroup(id, count, minute) {
+export function spawnGroup(id, count, minute = minutes()) {
+  if (id === data.game.extraBoss.enemy) { // test arena: how he would be at that minute
+    const { firstMinute, everyMinutes } = data.game.extraBoss;
+    for (let i = 0; i < count; i++) spawnExtraBoss(Math.max(1, Math.floor((minute - firstMinute) / everyMinutes) + 1));
+    return;
+  }
   const spot = {};
   placeOutside(spot);
   for (let i = 0; i < count; i++) makeEnemy(id, spot.x + random(-26, 26), spot.y + random(-26, 26), minute);
@@ -72,25 +78,34 @@ function updateBossSpawning(minute) {
   const next = bosses[run.bossesSent];
   if (next && minute >= next.minute) {
     run.bossesSent++;
-    spawnBoss(next.enemy, 1);
+    spawnBoss(next.enemy);
   }
   if (!next && minute >= extraBoss.firstMinute + run.extraBosses * extraBoss.everyMinutes) {
-    spawnBoss(extraBoss.enemy, (1 + extraBoss.strongerEachTime) ** run.extraBosses);
     run.extraBosses++;
+    spawnExtraBoss(run.extraBosses);
   }
 }
 
-function spawnBoss(id, strength) {
+// Visit 1 brings one ability, visit 2 brings two, and so on. Once he has
+// everything, the next visit brings two of him, then three...
+function spawnExtraBoss(visit) {
+  const { enemy, strongerEachTime } = data.game.extraBoss;
+  const all = usableWeapons().length;
+  const strength = (1 + strongerEachTime) ** (visit - 1);
+  for (let i = 0; i < Math.max(1, visit - all + 1); i++) spawnBoss(enemy, strength, Math.min(visit, all));
+}
+
+function spawnBoss(id, strength, weaponCount) {
   const spot = {};
   placeOutside(spot);
-  makeEnemy(id, spot.x, spot.y, 0, strength);
+  makeEnemy(id, spot.x, spot.y, 0, strength, weaponCount);
 }
 
 export function updateSpawning(dt, announce) {
   const minute = minutes();
   updateBossSpawning(minute);
   const rules = spawnRules(minute);
-  run.spawnTimer += dt * rules.perSecond * (bossAlive() ? data.game.spawnDuringBoss : 1);
+  run.spawnTimer += dt * rules.perSecond * (bossesAlive().length ? data.game.spawnDuringBoss : 1);
   if (run.spawnTimer < 1) return;
   if (run.enemies.length >= rules.maxAlive) { run.spawnTimer = 1; return; }
 
@@ -168,7 +183,7 @@ export function updateEnemies(dt) {
     let checked = 0;
     enemiesNear(e.x, e.y, info.radius * 0.7, (other, d) => {
       if (other === e || checked++ > 6) return;
-      if (other.info.boss || info.boss) return;
+      if (other.info.boss !== info.boss) return; // bosses only make room for each other
       const overlap = info.radius * 0.7 + other.info.radius - d;
       sepX += (e.x - other.x) / d * overlap;
       sepY += (e.y - other.y) / d * overlap;

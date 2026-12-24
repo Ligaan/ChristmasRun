@@ -32,6 +32,11 @@ export function ring(x, y, radius, color, time = 0.35, width = 5, follow = false
   rings.push({ x, y, radius, color, time, width, age: 0, follow });
 }
 
+// A bright flash on the ground where something exploded
+export function bloom(x, y, radius, color) {
+  rings.push({ x, y, radius, color: '#' + color, time: 0.32, age: 0, filled: true });
+}
+
 export function number(x, y, text, color) {
   if (!settings.numbers || numbers.length > 70) return;
   numbers.push({ x: x + random(-8, 8), y, picture: textPicture(String(text), color), age: 0 });
@@ -85,6 +90,16 @@ export function drawRings() {
     const t = r.age / r.time;
     const x = r.follow ? run.player.x : r.x;
     const y = r.follow ? run.player.y : r.y;
+    if (r.filled) {
+      for (const [color, size, strength] of [[r.color, 1, 0.65], ['#fff6c0', 0.6, 0.9]]) {
+        ctx.globalAlpha = (1 - t) * strength;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(r.x - camera.x, r.y - camera.y, r.radius * size * (0.6 + 0.4 * t), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      continue;
+    }
     ctx.globalAlpha = 1 - t * t;
     ctx.strokeStyle = r.color;
     ctx.lineWidth = r.width * (1 - t * 0.6);

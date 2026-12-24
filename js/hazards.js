@@ -1,11 +1,12 @@
 // Warning areas on the ground, enemy shots and thrown bombs. Every special
 // attack uses these, so it can always be seen coming.
-import { run, clamp } from './state.js';
+import { run, clamp, random } from './state.js';
 import { ctx, snap } from './view.js';
-import { sprites, darkPicture } from './assets.js';
+import { settings } from './save.js';
+import { sprites } from './assets.js';
 import { playSound } from './audio.js';
 import { hurtPlayer } from './combat.js';
-import { camera, burst, ring, shake } from './effects.js';
+import { camera, burst, ring, bloom, shake } from './effects.js';
 
 // shape 'circle': x, y, radius
 // shape 'cone':   x, y, radius, angle, arc
@@ -35,18 +36,21 @@ export function touchesPlayer(w) {
 }
 
 // A warning that turns into a hit
-export function blast({ damage, color = 'ff9030', sound = 'slam', power = 3, after, ...values }) {
+export function blast({ damage, color = 'ff9030', sound = 'slam', power = 3, after, swing, ...values }) {
   return warn({
     ...values,
     then(w) {
       w.caught = touchesPlayer(w);
       if (w.caught && damage) hurtPlayer(damage, true);
+      if (swing) run.swings.push({ kind: swing, x: w.x, y: w.y, radius: w.radius, angle: w.angle ?? random(0, 6), arc: w.arc || Math.PI * 2, age: 0, time: swing === 'spin' ? 0.4 : 0.3 });
       if (w.shape === 'circle') {
-        ring(w.x, w.y, w.radius, '#' + color, 0.28, 10);
-        burst(w.x, w.y - 8, 16, color, 200);
+        ring(w.x, w.y, w.radius, '#' + color, 0.35, 14);
+        ring(w.x, w.y, w.radius * 0.75, '#ffffff', 0.25, 6);
+        if (!swing) bloom(w.x, w.y, w.radius, color);
+        burst(w.x, w.y - 8, 26, color, 260);
       } else {
         const reach = w.length || w.radius;
-        for (let i = 1; i <= 5; i++) burst(w.x + Math.cos(w.angle) * reach * i / 5, w.y + Math.sin(w.angle) * reach * i / 5, 4, color, 150);
+        for (let i = 1; i <= 5; i++) burst(w.x + Math.cos(w.angle) * reach * i / 5, w.y + Math.sin(w.angle) * reach * i / 5, 6, color, 190);
       }
       playSound(sound, { gap: 0.08 });
       shake(power);
@@ -56,9 +60,9 @@ export function blast({ damage, color = 'ff9030', sound = 'slam', power = 3, aft
 }
 
 // Something thrown in an arc that lands on a marked spot
-export function lob(from, x, y, { damage, radius, time = 1.1, sprite = 'shot_lob', size = 1, owner }) {
-  run.enemyShots.push({ lob: true, fromX: from.x, fromY: from.y, toX: x, toY: y, x: from.x, y: from.y, age: 0, life: time, sprite, size, spin: 9, height: 0 });
-  blast({ shape: 'circle', x, y, radius, time, damage, sound: 'explosion', owner });
+export function lob(from, x, y, { damage, radius, time = 1.1, sprite = 'shot_lob', size = 1, color = 'ff9030', owner }) {
+  run.enemyShots.push({ lob: true, fromX: from.x, fromY: from.y, toX: x, toY: y, x: from.x, y: from.y, age: 0, life: time, sprite, size, spin: 9, height: 0, reach: radius, owner });
+  blast({ shape: 'circle', x, y, radius, time, damage, sound: 'explosion', owner, color, lob: true });
 }
 
 export function shoot(values) {
@@ -108,14 +112,18 @@ export function updateHazards(dt) {
     }
   }
   run.enemyShots = run.enemyShots.filter((s) => s.life > 0);
-  for (const chain of run.chains) chain.left -= dt;
-  run.chains = run.chains.filter((c) => c.left > 0);
+  for (const chain of run.chains) chain.age += dt;
+  run.chains = run.chains.filter((c) => c.age < c.time && !c.owner.dead);
+  for (const swing of run.swings) swing.age += dt;
+  run.swings = run.swings.filter((s) => s.age < s.time);
 }
 
 export function drawWarnings(time) {
   for (const w of run.warnings) {
     const x = w.x - camera.x;
     const y = w.y - camera.y;
+    if (w.eyes) drawEyes(x, y, w.age / w.time);
+    if (!settings.warnings) continue; // switched off in the settings
     const t = Math.min(1, w.age / w.time);
     const shape = (part) => {
       ctx.beginPath();
@@ -142,17 +150,20 @@ export function drawWarnings(time) {
     shape(t); // fills up until it hits
     ctx.fillStyle = 'rgba(255, 50, 40, 0.24)';
     ctx.fill();
-    if (w.eyes) {
-      ctx.fillStyle = '#0a0a18';
-      ctx.fillRect(snap(x - 25), snap(y - 58), 22, 14);
-      ctx.fillRect(snap(x + 3), snap(y - 58), 22, 14);
-      ctx.fillStyle = '#ffd84a';
-      ctx.fillRect(snap(x - 23), snap(y - 56), 18, 10);
-      ctx.fillRect(snap(x + 5), snap(y - 56), 18, 10);
-      ctx.fillStyle = '#0a0a18';
-      ctx.fillRect(snap(x - 15), snap(y - 56), 3, 10);
-      ctx.fillRect(snap(x + 12), snap(y - 56), 3, 10);
-    }
+  }
+}
+
+// The Yule Cat's eyes glow in the blizzard, right above where it will land
+function drawEyes(x, y, t) {
+  const open = Math.min(1, t * 3);
+  for (const side of [-1, 1]) {
+    const left = x + side * 14 - 11;
+    ctx.fillStyle = '#0a0a18';
+    ctx.fillRect(snap(left), snap(y - 51 - 7 * open), 22, 14 * open);
+    ctx.fillStyle = t > 0.75 ? '#ff5a3a' : '#ffd84a';
+    ctx.fillRect(snap(left + 2), snap(y - 51 - 5 * open), 18, 10 * open);
+    ctx.fillStyle = '#0a0a18';
+    ctx.fillRect(snap(left + 9), snap(y - 51 - 5 * open), 4, 10 * open);
   }
 }
 
@@ -170,7 +181,14 @@ export function drawEnemyShots(glow) {
       continue;
     }
     const wide = Math.max(6, s.radius * 0.8);
-    if (!s.lob) {
+    if (s.lob) { // its shadow grows on the spot where it will land
+      const t = clamp(s.age / (s.age + s.life), 0, 1);
+      ctx.fillStyle = 'rgba(8, 8, 26, 0.5)';
+      ctx.beginPath();
+      ctx.ellipse(s.toX - camera.x, s.toY - camera.y, s.reach * (0.2 + 0.4 * t), s.reach * (0.12 + 0.24 * t), 0, 0, Math.PI * 2);
+      ctx.fill();
+      glow(x, y - 16 - s.height, 34 * s.size, 0.8);
+    } else {
       ctx.fillRect(snap(x - wide), snap(y - 1), wide * 2, 4);
       glow(x, y - 16, Math.max(20, s.radius * 2.2), 0.5);
     }
@@ -178,15 +196,94 @@ export function drawEnemyShots(glow) {
     ctx.translate(snap(x), snap(y - 16 - (s.height || 0)));
     ctx.rotate(s.turned);
     if (s.long && Math.cos(s.turned) < 0) ctx.scale(1, -1);
-    ctx.drawImage(s.dark ? darkPicture(s.sprite) : image, 0, 0, w, h, -w * s.size / 2, -h * s.size / 2, w * s.size, h * s.size);
+    ctx.drawImage(image, 0, 0, w, h, -w * s.size / 2, -h * s.size / 2, w * s.size, h * s.size);
     ctx.restore();
   }
-  // Krampus' chain
-  for (const b of run.chains) {
-    const n = Math.floor(b.length / 12);
-    for (let i = 0; i < n; i++) {
-      ctx.fillStyle = i % 2 ? '#9ba8c4' : '#4c5677';
-      ctx.fillRect(snap(b.x - camera.x + Math.cos(b.angle) * i * 12) - 4, snap(b.y - 24 - camera.y + Math.sin(b.angle) * i * 12) - 4, 8, 8);
+  drawSwings();
+  for (const chain of run.chains) drawChain(chain);
+}
+
+// Big swings: birch switch, claws, or the thief's spinning sack
+function drawSwings() {
+  for (const s of run.swings) {
+    const x = s.x - camera.x;
+    const y = s.y - camera.y - 14;
+    const t = Math.min(1, s.age / s.time);
+    const done = 1 - (1 - t) ** 2;
+    const start = s.angle - s.arc / 2;
+    const now = start + s.arc * done;
+    const parts = 9;
+    const lines = s.kind === 'claws' ? [0.62, 0.78, 0.94] : [0.78];
+    for (let i = 0; i < parts; i++) { // the trail fades out behind the swing
+      const from = Math.max(start, now - s.arc * 0.75 * (i + 1) / parts);
+      const to = Math.max(start, now - s.arc * 0.75 * i / parts);
+      ctx.globalAlpha = (1 - i / parts) * (t > 0.7 ? (1 - t) / 0.3 : 1);
+      for (const part of lines) {
+        const width = s.kind === 'claws' ? 11 : s.radius * 0.42;
+        ctx.strokeStyle = s.kind === 'birch' ? '#ff5a30' : s.kind === 'claws' ? '#ff3a4a' : '#8f6fd8';
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.arc(x, y, s.radius * part, from, to);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = width * 0.35;
+        ctx.beginPath();
+        ctx.arc(x, y, s.radius * (part + 0.02), from, to);
+        ctx.stroke();
+      }
     }
+    ctx.globalAlpha = 1;
+    if (s.kind === 'birch') drawHeld('birch', x, y, now, s.radius / 116, 0);
   }
+}
+
+// Draws a long thing that starts at x, y and points in a direction
+export function drawHeld(name, x, y, angle, size, from) {
+  const { image, w, h } = sprites[name];
+  ctx.save();
+  ctx.translate(snap(x), snap(y));
+  ctx.rotate(angle);
+  ctx.drawImage(image, from, -h * size / 2, w * size, h * size);
+  ctx.restore();
+}
+
+// Shoots out, bites, and comes back
+function drawChain(c) {
+  const t = c.age / c.time;
+  const part = t < 0.22 ? t / 0.22 : t < 0.55 ? 1 : 1 - (t - 0.55) / 0.45;
+  let { angle } = c;
+  let length = c.length * part;
+  const x = c.owner.x - camera.x;
+  const y = c.owner.y - camera.y - 34;
+  if (c.caught && t > 0.2) { // stuck to Santa while he is dragged in
+    const dx = run.player.x - c.owner.x;
+    const dy = run.player.y - 22 - (c.owner.y - 34);
+    angle = Math.atan2(dy, dx);
+    length = Math.hypot(dx, dy);
+  }
+  ctx.strokeStyle = 'rgba(255, 120, 40, 0.45)';
+  ctx.lineWidth = 16;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
+  ctx.stroke();
+  drawLinks(x, y, angle, length);
+  drawHeld('chain_hook', x + Math.cos(angle) * length, y + Math.sin(angle) * length, angle, 1.1, -8);
+}
+
+export function drawLinks(x, y, angle, length) {
+  ctx.save();
+  ctx.translate(snap(x), snap(y));
+  ctx.rotate(angle);
+  for (let i = 0; i < length - 6; i += 13) {
+    const flat = (i / 13) % 2;
+    ctx.fillStyle = '#0a0a18';
+    ctx.fillRect(i - 1, flat ? -3.5 : -6, 16, flat ? 7 : 12);
+    ctx.fillStyle = flat ? '#8b9cc4' : '#d6e1f4';
+    ctx.fillRect(i + 1, flat ? -1.5 : -4, 12, flat ? 3 : 8);
+    if (flat) continue;
+    ctx.fillStyle = '#2f3653';
+    ctx.fillRect(i + 4, -1.5, 6, 3);
+  }
+  ctx.restore();
 }

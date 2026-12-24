@@ -56,9 +56,14 @@ html, body {
 #message.pop { animation: pop 0.25s ease-out; }
 @keyframes pop { from { transform: scale(1.5); opacity: 0; } }
 
-#boss { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); width: min(86%, 460px); transform: translateX(-50%); text-align: center; font-size: 11px; }
-#boss-bar { height: 14px; margin-top: 8px; background: #2a0a14; border: 2px solid #0a0a18; }
-#boss-fill { height: 100%; background: #e8404a; transform-origin: left; }
+#bosses { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); width: min(86%, 460px); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; font-size: 11px; }
+.boss span { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; min-height: 16px; }
+.boss img { width: 24px; height: 24px; }
+.boss .bar { height: 14px; margin-top: 4px; background: #2a0a14; border: 2px solid #0a0a18; }
+.boss .bar div { height: 100%; background: #e8404a; transform-origin: left; }
+#bosses.many { font-size: 9px; gap: 5px; }
+#bosses.many img { width: 16px; height: 16px; }
+#bosses.many .bar { height: 9px; margin-top: 2px; }
 
 .items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .item { position: relative; width: 32px; height: 32px; background: rgba(11, 16, 38, 0.7); }

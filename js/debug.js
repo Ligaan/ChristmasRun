@@ -16,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const usedBy = (group) => Object.entries(data[group]).map(([id, info]) => ({ id, sprite: info.sprite || info.icon, info }));
 const spriteList = (test) => Object.keys(data.assets.sprites).filter(test).map((id) => ({ id, sprite: id }));
 const isProp = (id) => data.game.props.some((p) => p.sprite === id) || id === 'decals' || id === 'ground';
-const isItem = (id) => /^(shot_|xp|pickup_|snowball|wreath|sleigh)/.test(id);
+const isItem = (id) => /^(shot_|dark_(?!santa)|xp|pickup_|snowball|wreath|sleigh|birch|chain_hook)/.test(id);
 
 const TABS = {
   Santa: () => usedBy('characters'),
@@ -86,6 +86,11 @@ export function arena() {
       <label class="check"><input type="checkbox" id="d-freeze">Enemies stand still</label>
       <label class="check"><input type="checkbox" id="d-auto">Normal spawning</label>
     </div>`;
+  // Buttons and lists must not keep the keyboard, or Space and Enter would press
+  // them again while you play (that is how one cat became three)
+  const release = () => { if (document.activeElement?.type !== 'number') document.activeElement?.blur(); };
+  $('debug').onclick = (e) => { if (e.target.tagName !== 'SELECT' && e.target.tagName !== 'OPTION') release(); };
+  $('debug').addEventListener('change', release);
   const minute = () => Number($('d-minute').value) || 0;
   $('d-toggle').onclick = () => { $('d-panel').hidden = !$('d-panel').hidden; };
   for (const b of $('debug').querySelectorAll('[data-n]')) b.onclick = () => spawnGroup($('d-enemy').value, Number(b.dataset.n), minute());
