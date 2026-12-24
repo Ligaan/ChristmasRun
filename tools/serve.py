@@ -46,7 +46,7 @@ except OSError:
     sys.exit(f"Port {PORT} is already in use. Is the server already running in another window?")
 
 ip = lan_address()
-print("\n  Xmas Survivors test server\n")
+print("\n  Christmas Run test server\n")
 print(f"  On this PC:             http://localhost:{PORT}")
 if ip:
     print(f"  Phone on the same Wi-Fi: http://{ip}:{PORT}")

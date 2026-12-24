@@ -49,6 +49,13 @@ function loadSprite(name, frames) {
   });
 }
 
+// Shadowy version, for Dark Santa's abilities
+export function darkPicture(name) {
+  const sprite = sprites[name];
+  sprite.dark ||= tinted(sprite.image, 'rgba(32, 6, 48, 0.68)');
+  return sprite.dark;
+}
+
 export const spriteUrl = (name) => 'assets/sprites/' + name + '.png?v=' + window.GAME_VERSION;
 
 export async function loadAssets() {

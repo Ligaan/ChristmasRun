@@ -1,12 +1,14 @@
 // One step of the game: move, fight, collect, level up, win or lose.
-import { data, run, newRun, minutes } from './state.js';
+import { data, run, newRun } from './state.js';
 import { input, updateInput, resetInput } from './input.js';
 import { settings, recordRun } from './save.js';
 import { playMusic, playSound, quietMusic } from './audio.js';
 import { blockByProps } from './world.js';
 import { healPlayer } from './combat.js';
 import { updateEffects, clearEffects, burst } from './effects.js';
-import { updateSpawning, updateEnemies, updateEnemyShots } from './enemies.js';
+import { updateSpawning, updateEnemies, bossAlive } from './enemies.js';
+import { updateHazards } from './hazards.js';
+import { onBossMessage } from './bosses.js';
 import { updateWeapons } from './weapons.js';
 import { updateBaubles, updateGifts, exploreMap, onMessage } from './pickups.js';
 import { checkLevelUp, makeChoices, applyChoice } from './levels.js';
@@ -14,6 +16,7 @@ import { checkLevelUp, makeChoices, applyChoice } from './levels.js';
 // The menus fill these in (see ui.js)
 export const events = { message() {}, levelUp() {}, victory() {}, gameOver() {}, started() {} };
 onMessage((text) => events.message(text));
+onBossMessage((text) => events.message(text));
 
 export function startRun(mode = 'normal') {
   newRun(mode);
@@ -42,30 +45,54 @@ export function step(dt) {
   if (run.autoSpawn) updateSpawning(dt, events.message);
   updateEnemies(dt);
   updateWeapons(dt);
-  updateEnemyShots(dt);
+  updateHazards(dt);
   updateBaubles(dt);
   updateGifts(dt);
   updateEffects(dt);
   exploreMap();
+  chooseMusic();
 
   if (run.player.hp <= 0) { endRun(); return; }
   checkLevelUp();
   if (run.pendingChoices) nextChoice();
-  else if (run.mode === 'normal' && !run.won && minutes() >= data.game.victoryMinute) win();
+  else if (run.winIn > 0 && (run.winIn -= dt) <= 0) win(); // the last boss is dead
+}
+
+// Bosses have their own music
+function chooseMusic() {
+  const { bossMusic } = data.game;
+  if (!bossAlive()) return playMusic(settings.track);
+  const other = Object.keys(data.assets.music).find((id) => id !== settings.track);
+  return playMusic(bossMusic === settings.track ? other : bossMusic);
 }
 
 function movePlayer(dt) {
   const { player, stats } = run;
   updateInput();
   player.moving = input.x !== 0 || input.y !== 0;
-  player.x += input.x * stats.speed * dt;
-  player.y += input.y * stats.speed * dt;
+  player.slowed = (player.slowed || 0) - dt;
+  const speed = stats.speed * (player.slowed > 0 ? 0.55 : 1);
+  player.x += input.x * speed * dt;
+  player.y += input.y * speed * dt;
+  if (player.dragged) drag(player, dt);
   if (input.x) player.left = input.x < 0;
   if (player.moving) player.time += dt;
   blockByProps(player, player.radius * 0.8);
   player.hurt -= dt;
   player.safe -= dt;
   healPlayer(stats.regen * dt, false);
+}
+
+// Caught by Krampus' chain
+function drag(player, dt) {
+  const d = player.dragged;
+  const dx = d.x - player.x;
+  const dy = d.y - player.y;
+  const distance = Math.hypot(dx, dy);
+  d.left -= dt;
+  if (d.left <= 0 || distance < 70) { player.dragged = null; return; }
+  player.x += dx / distance * d.speed * dt;
+  player.y += dy / distance * d.speed * dt;
 }
 
 // Shows the upgrade menu. If only Santa himself can improve, it happens by itself.

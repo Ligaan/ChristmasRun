@@ -1,12 +1,26 @@
 {
   "_help": "Rules of a run. Times are in minutes unless the name says seconds. difficulty enemyHealth makes every enemy tougher at once: 1.2 = 20% more health.",
-  "victoryMinute": 20,
   "difficulty": {
     "enemyHealth": 1,
     "hpPerMinute": 0.08,
     "damagePerMinute": 0.04,
     "xpPerMinute": 0.8
   },
+  "bosses": [
+    { "minute": 5, "enemy": "gift_thief" },
+    { "minute": 10, "enemy": "nutcracker_general" },
+    { "minute": 15, "enemy": "yule_cat" },
+    { "minute": 20, "enemy": "krampus" }
+  ],
+  "winBoss": "krampus",
+  "extraBoss": {
+    "enemy": "dark_santa",
+    "firstMinute": 25,
+    "everyMinutes": 5,
+    "strongerEachTime": 0.15
+  },
+  "spawnDuringBoss": 0.5,
+  "bossMusic": "music_night_chase",
   "defenceCap": 0.5,
   "slots": {
     "weapons": 3,
@@ -28,26 +42,11 @@
     "curve": 1.5
   },
   "xpBaubles": [
-    {
-      "value": 1,
-      "sprite": "xp1"
-    },
-    {
-      "value": 5,
-      "sprite": "xp2"
-    },
-    {
-      "value": 10,
-      "sprite": "xp3"
-    },
-    {
-      "value": 25,
-      "sprite": "xp4"
-    },
-    {
-      "value": 50,
-      "sprite": "xp5"
-    }
+    { "value": 1, "sprite": "xp1" },
+    { "value": 5, "sprite": "xp2" },
+    { "value": 10, "sprite": "xp3" },
+    { "value": 25, "sprite": "xp4" },
+    { "value": 50, "sprite": "xp5" }
   ],
   "mapGifts": {
     "areaSize": 600,

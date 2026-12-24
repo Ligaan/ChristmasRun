@@ -1,6 +1,6 @@
 {
-  "name": "Xmas Survivors",
-  "short_name": "Xmas Survivors",
+  "name": "Christmas Run",
+  "short_name": "Christmas Run",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

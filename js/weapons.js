@@ -191,6 +191,7 @@ function throwPresent(from, toX, toY, values) {
 // area. Enemies that reach its edge slide around it instead of through him.
 function pullEnemy(enemy, to, distance, amount, safeArea) {
   const { player } = run;
+  if (enemy.info.boss) return; // too heavy
   const before = Math.hypot(enemy.x - player.x, enemy.y - player.y);
   enemy.x += (to.x - enemy.x) / distance * amount;
   enemy.y += (to.y - enemy.y) / distance * amount;

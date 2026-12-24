@@ -5,6 +5,7 @@ import { spriteUrl } from './assets.js';
 import { playSound, playMusic, applyVolumes, quietMusic } from './audio.js';
 import { startRun, pause, events, saveRun } from './game.js';
 import { xpNeeded, describe } from './levels.js';
+import { bossAlive } from './enemies.js';
 import { drawMinimap } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,6 +17,7 @@ const number = (n) => Math.round(n).toLocaleString('en');
 let openedAt = 0;
 export function openMenu(html, actions = {}, className = '') {
   const menu = $('menu');
+  if (menu.contains(document.activeElement)) document.activeElement.blur();
   menu.innerHTML = `<div class="box ${className}">${html}</div>`;
   menu.hidden = false;
   menu.scrollTop = 0;
@@ -42,7 +44,7 @@ export function mainMenu(openDebug) {
   $('debug').hidden = true;
   quietMusic(true);
   openMenu(`
-    <h1>Xmas<br>Survivors</h1>
+    <h1>Christmas<br>Run</h1>
     <p>They want your presents.<br>All of them.</p>
     ${button('play', 'Play', 'class="big"')}
     ${button('scores', 'Best runs')}
@@ -191,6 +193,13 @@ export function updateHud(dt) {
   $('kills').textContent = number(run.score);
   const items = JSON.stringify([...run.weapons, ...run.trinkets].map((i) => [i.id, i.level]));
   if (items !== lastItems) { lastItems = items; $('items').innerHTML = loadout(); }
+  const boss = bossAlive();
+  $('boss').hidden = !boss;
+  $('boss').style.marginBottom = run.mode === 'arena' ? '56px' : ''; // room for the test tools
+  if (boss) {
+    $('boss-name').textContent = boss.info.name;
+    $('boss-fill').style.transform = `scaleX(${Math.max(0, boss.hp / boss.maxHp)})`;
+  }
   $('boosts').textContent = run.boosts.map((b) => b.name + ' ' + Math.ceil(b.left)).join('\n');
   drawMinimap();
 }

@@ -5,17 +5,23 @@ import { view } from './view.js';
 import { playSound } from './audio.js';
 import { blockByProps } from './world.js';
 import { enemiesNear, hurtPlayer, rebuildGrid } from './combat.js';
-import { ring } from './effects.js';
+import { ring, burst } from './effects.js';
+import { warn, lob, shoot } from './hazards.js';
+import { startBoss, updateBoss } from './bosses.js';
 
 const EDGE = 84; // this far outside the screen, a sprite is completely hidden
 
-export function makeEnemy(id, x, y, minute = minutes()) {
+export const bossAlive = () => run.enemies.find((e) => e.info.boss && !e.dead);
+
+export function makeEnemy(id, x, y, minute = minutes(), strength = 1) {
   const info = data.enemies[id];
   const { enemyHealth = 1, hpPerMinute, damagePerMinute } = data.game.difficulty;
-  const hp = info.hp * enemyHealth * (1 + hpPerMinute) ** minute;
+  if (info.boss) minute = 0; // bosses have their exact numbers in enemies.json
+  const hp = info.hp * enemyHealth * strength * (1 + hpPerMinute) ** minute;
   const enemy = {
     id, info, x, y, hp, maxHp: hp, minute,
-    damage: info.damage * (1 + damagePerMinute) ** minute,
+    damage: info.damage * strength * (1 + damagePerMinute) ** minute,
+    radius: info.radius, size: 1, asleep: !!info.disguise, hidden: false, dash: null,
     time: random(0, 1), left: false, visible: false, dead: false,
     flash: 0, pushX: 0, pushY: 0, touch: 0,
     slow: 0, slowTime: 0, frozen: 0,
@@ -23,6 +29,7 @@ export function makeEnemy(id, x, y, minute = minutes()) {
     cooldown: random(0.5, 1.5), windup: 0, side: Math.random() < 0.5 ? -1 : 1,
   };
   run.enemies.push(enemy);
+  if (info.boss) startBoss(enemy);
   return enemy;
 }
 
@@ -59,10 +66,31 @@ export function spawnRules(minute) {
   };
 }
 
+// Sends each boss at its minute, and after the last one the extra boss again and again
+function updateBossSpawning(minute) {
+  const { bosses, extraBoss } = data.game;
+  const next = bosses[run.bossesSent];
+  if (next && minute >= next.minute) {
+    run.bossesSent++;
+    spawnBoss(next.enemy, 1);
+  }
+  if (!next && minute >= extraBoss.firstMinute + run.extraBosses * extraBoss.everyMinutes) {
+    spawnBoss(extraBoss.enemy, (1 + extraBoss.strongerEachTime) ** run.extraBosses);
+    run.extraBosses++;
+  }
+}
+
+function spawnBoss(id, strength) {
+  const spot = {};
+  placeOutside(spot);
+  makeEnemy(id, spot.x, spot.y, 0, strength);
+}
+
 export function updateSpawning(dt, announce) {
   const minute = minutes();
+  updateBossSpawning(minute);
   const rules = spawnRules(minute);
-  run.spawnTimer += dt * rules.perSecond;
+  run.spawnTimer += dt * rules.perSecond * (bossAlive() ? data.game.spawnDuringBoss : 1);
   if (run.spawnTimer < 1) return;
   if (run.enemies.length >= rules.maxAlive) { run.spawnTimer = 1; return; }
 
@@ -90,7 +118,7 @@ export function updateEnemies(dt) {
   const halfW = view.w / 2;
   const halfH = view.h / 2;
 
-  for (const e of run.enemies) {
+  for (const e of [...run.enemies]) {
     if (e.dead) continue;
     const { info } = e;
     e.flash -= dt;
@@ -114,17 +142,24 @@ export function updateEnemies(dt) {
     if (Math.abs(dx) > halfW + EDGE + 60) { e.x = player.x + Math.sign(dx) * (halfW + EDGE); e.y += random(-60, 60); dx = player.x - e.x; }
     if (Math.abs(dy) > halfH + EDGE + 60) { e.y = player.y + Math.sign(dy) * (halfH + EDGE); e.x += random(-60, 60); dy = player.y - e.y; }
     e.visible = Math.abs(dx) < halfW - 8 && dy < halfH - 4 && dy > -halfH + 24;
+    if (e.hidden) e.visible = false;
+    if (e.asleep) { updateDisguise(e, Math.hypot(dx, dy)); continue; }
 
+    if (info.boss) { e.frozen = 0; if (e.slowTime > 0) e.slow = Math.min(e.slow, 0.15); } // bosses shrug it off
     if (e.frozen > 0) { e.frozen -= dt; continue; }
     if (run.freezeEnemies) continue;
 
     const distance = Math.hypot(dx, dy) || 1;
+    let reach = distance;
+    if (e.goal) { dx = e.goal.x - e.x; dy = e.goal.y - e.y; reach = Math.hypot(dx, dy) || 1; }
     let speed = info.speed * (1 + e.haste) * (e.slowTime > 0 ? 1 - e.slow : 1);
-    let dirX = dx / distance;
-    let dirY = dy / distance;
+    let dirX = dx / reach;
+    let dirY = dy / reach;
     e.left = dx < 0;
 
-    if (info.type === 'ranged') speed *= updateRanged(e, dt, distance, dirX, dirY);
+    if (info.boss) speed *= updateBoss(e, dt, distance);
+    else if (info.charge) speed *= updateCharge(e, dt, distance, dirX, dirY);
+    else if (info.type === 'ranged') speed *= updateRanged(e, dt, distance, dirX, dirY);
     else if (info.type === 'support') speed *= updateSupport(e, dt, distance);
 
     // Don't stand inside each other
@@ -133,6 +168,7 @@ export function updateEnemies(dt) {
     let checked = 0;
     enemiesNear(e.x, e.y, info.radius * 0.7, (other, d) => {
       if (other === e || checked++ > 6) return;
+      if (other.info.boss || info.boss) return;
       const overlap = info.radius * 0.7 + other.info.radius - d;
       sepX += (e.x - other.x) / d * overlap;
       sepY += (e.y - other.y) / d * overlap;
@@ -142,20 +178,60 @@ export function updateEnemies(dt) {
     e.time += dt * Math.max(0.35, Math.abs(speed) / info.speed);
 
     // Slide around trees and houses instead of getting stuck behind them
-    const push = blockByProps(e, info.radius * 0.8);
+    const push = info.ghost || info.boss ? null : blockByProps(e, info.radius * 0.8);
     if (push) {
+      if (e.dash) e.dash = null; // ran into a tree
       const facing = dirX * -push.y + dirY * push.x;
       const way = Math.abs(facing) > 0.15 ? Math.sign(facing) : e.side;
       e.x += -push.y * way * speed * dt;
       e.y += push.x * way * speed * dt;
     }
 
-    if (e.touch <= 0 && e.visible && distance < info.radius + player.radius + 2) {
+    if (e.touch <= 0 && e.visible && !e.hidden && !e.dash?.hit && distance < e.radius + player.radius + 2) {
       e.touch = 0.7;
       hurtPlayer(e.damage);
     }
   }
   run.enemies = run.enemies.filter((e) => !e.dead);
+}
+
+// Lies still, looking like a present, until you come close
+function updateDisguise(e, distance) {
+  e.visible = false;
+  if (distance > e.info.disguise.wakeRange) return;
+  e.asleep = false;
+  e.touch = 0.5;
+  burst(e.x, e.y - 20, 20, 'bd2b34', 200);
+  playSound('growl');
+}
+
+// Lowers its head (your warning), then storms straight ahead
+function updateCharge(e, dt, distance, dirX, dirY) {
+  const { charge } = e.info;
+  if (e.dash) {
+    e.dash.left -= dt;
+    e.x += e.dash.x * dt;
+    e.y += e.dash.y * dt;
+    if (e.dash.left <= 0) e.dash = null;
+    return 0;
+  }
+  if (e.windup > 0) {
+    e.windup -= dt;
+    if (e.windup <= 0) {
+      e.dash = { x: e.aimX * charge.speed, y: e.aimY * charge.speed, left: charge.length / charge.speed };
+      playSound('charge', { gap: 0.15, volume: 0.6 });
+    }
+    return 0;
+  }
+  e.cooldown -= dt;
+  if (e.cooldown <= 0 && e.visible && distance < charge.range) {
+    e.cooldown = charge.cooldown * random(0.85, 1.2);
+    e.windup = charge.warning;
+    e.aimX = dirX;
+    e.aimY = dirY;
+    warn({ shape: 'line', x: e.x, y: e.y, angle: Math.atan2(dirY, dirX), length: charge.length, width: 30, time: charge.warning, owner: e });
+  }
+  return 1;
 }
 
 // Walks into range, stops to aim (that's your warning), then shoots.
@@ -167,10 +243,14 @@ function updateRanged(e, dt, distance, dirX, dirY) {
     if (e.windup <= 0) {
       e.cooldown = attack.cooldown * random(0.85, 1.15);
       if (e.visible) {
-        run.enemyShots.push({
-          x: e.x, y: e.y, vx: dirX * attack.shotSpeed, vy: dirY * attack.shotSpeed,
-          damage: e.damage, radius: attack.shotRadius, sprite: attack.shotSprite, life: 4,
-        });
+        if (attack.blastRadius) { // throws a bomb at the spot where you are now
+          lob(e, run.player.x, run.player.y, { damage: e.damage, radius: attack.blastRadius, time: attack.flightTime, sprite: attack.shotSprite });
+        } else {
+          shoot({
+            x: e.x, y: e.y, vx: dirX * attack.shotSpeed, vy: dirY * attack.shotSpeed,
+            damage: e.damage, radius: attack.shotRadius, sprite: attack.shotSprite, turned: attack.pointed ? Math.atan2(dirY, dirX) : 0,
+          });
+        }
         playSound(attack.sound, { gap: 0.1 });
       }
     }
@@ -193,7 +273,7 @@ function updateSupport(e, dt, distance) {
       playSound(aura.sound, { gap: 0.4, volume: 0.6 });
     }
     enemiesNear(e.x, e.y, aura.radius, (other) => {
-      if (other === e) return;
+      if (other === e || other.info.boss) return;
       if (aura.effect === 'speed') other.haste = aura.amount;
       if (aura.effect === 'armor') other.armor = aura.amount;
       if (aura.effect === 'regen') other.regen = aura.amount;
@@ -202,18 +282,4 @@ function updateSupport(e, dt, distance) {
   }
   if (!e.visible || distance > keepDistance) return 1;
   return distance < keepDistance * 0.6 ? -0.8 : 0;
-}
-
-export function updateEnemyShots(dt) {
-  const { player } = run;
-  for (const s of run.enemyShots) {
-    s.life -= dt;
-    s.x += s.vx * dt;
-    s.y += s.vy * dt;
-    if (Math.hypot(s.x - player.x, s.y - player.y) < s.radius + player.radius - 2) {
-      s.life = 0;
-      hurtPlayer(s.damage);
-    }
-  }
-  run.enemyShots = run.enemyShots.filter((s) => s.life > 0);
 }

@@ -53,7 +53,23 @@
     "xp2": 1,
     "xp3": 1,
     "xp4": 1,
-    "xp5": 1
+    "xp5": 1,
+    "reindeer": 5,
+    "polar_bear": 5,
+    "gift_mimic": 6,
+    "toy_soldier": 5,
+    "bauble_bomber": 5,
+    "ghost_caroler": 5,
+    "cursed_tree": 5,
+    "krampus_imp": 5,
+    "gift_thief": 5,
+    "nutcracker_general": 5,
+    "yule_cat": 5,
+    "krampus": 5,
+    "dark_santa": 5,
+    "shot_bullet": 1,
+    "shot_lob": 1,
+    "shot_dark_candy": 1
   },
   "sounds": {
     "candy_throw": "ability",
@@ -78,7 +94,18 @@
     "snow_roll": "ability",
     "victory": "ui",
     "wreath": "ability",
-    "xp": "ui"
+    "xp": "ui",
+    "boss_roar": "enemy",
+    "slam": "enemy",
+    "whip": "enemy",
+    "hiss": "enemy",
+    "chain": "enemy",
+    "charge": "enemy",
+    "musket": "enemy",
+    "growl": "enemy",
+    "carol": "enemy",
+    "die_beast": "enemy",
+    "die_wood": "enemy"
   },
   "music": {
     "music_krampus_bells": {

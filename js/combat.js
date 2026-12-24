@@ -26,10 +26,10 @@ export function enemiesNear(x, y, radius, action) {
       const cell = grid.get(gx * 65536 + gy);
       if (!cell) continue;
       for (const enemy of cell) {
-        if (enemy.dead) continue;
+        if (enemy.dead || enemy.hidden || enemy.asleep) continue;
         const dx = enemy.x - x;
         const dy = enemy.y - y;
-        const limit = radius + enemy.info.radius;
+        const limit = radius + enemy.radius;
         if (dx * dx + dy * dy < limit * limit) action(enemy, Math.hypot(dx, dy) || 0.01);
       }
     }
@@ -59,13 +59,16 @@ export function hitEnemy(enemy, amount, { fromX, fromY, knockback = 0, quiet = f
     enemy.pushX += dx / distance * force;
     enemy.pushY += dy / distance * force;
   }
-  number(enemy.x, enemy.y - 46, Math.max(1, Math.round(damage)), critical ? '#ffd84a' : '#ffffff');
+  number(enemy.x, enemy.y - (enemy.info.boss ? 90 : 46), Math.max(1, Math.round(damage)), critical ? '#ffd84a' : '#ffffff');
   if (!quiet) {
     burst(enemy.x, enemy.y - 20, 3, enemy.info.dieColor, 70);
     playSound('enemy_hit', { gap: 0.07, volume: 0.6 });
   }
   if (enemy.hp <= 0) killEnemy(enemy);
 }
+
+let bossDied = () => {};
+export const onBossDeath = (action) => { bossDied = action; };
 
 export function killEnemy(enemy, reward = true) {
   if (enemy.dead) return;
@@ -75,12 +78,14 @@ export function killEnemy(enemy, reward = true) {
   run.score += enemy.info.score;
   burst(enemy.x, enemy.y - 20, 14, enemy.info.dieColor, 150);
   playSound(enemy.info.dieSound, { gap: 0.06 });
-  dropBaubles(enemy);
+  if (enemy.info.boss) bossDied(enemy);
+  else dropBaubles(enemy);
 }
 
-export function hurtPlayer(amount) {
+// force: big hits that never get lost in the short pause after another hit
+export function hurtPlayer(amount, force = false) {
   const { player, stats } = run;
-  if (run.god || run.over || player.safe > 0) return;
+  if (run.god || run.over || (player.safe > 0 && !force)) return;
   const damage = Math.max(1, amount * (1 - stats.defence));
   player.hp -= damage;
   player.hurt = 0.15;
@@ -94,6 +99,7 @@ export function hurtPlayer(amount) {
 
 export function healPlayer(amount, show = true) {
   const { player, stats } = run;
+  if (player.hp <= 0) return; // too late
   const healed = Math.min(amount, stats.maxHp - player.hp);
   player.hp += healed;
   if (show) number(player.x, player.y - 60, '+' + Math.round(healed), '#7dff9a');

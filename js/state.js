@@ -38,10 +38,11 @@ export function newRun(mode, characterId = 'santa') {
     character,
     player: { x: 0, y: 0, hp: 0, radius: character.radius, left: false, moving: false, time: 0, hurt: 0 },
     weapons: [], trinkets: [], boosts: [], stats: {},
-    enemies: [], shots: [], enemyShots: [], baubles: [], gifts: [],
+    enemies: [], shots: [], enemyShots: [], warnings: [], chains: [], baubles: [], gifts: [],
     areas: new Set(),           // map areas that already got their presents
     seen: new Set(),            // enemy kinds that have appeared
     spawnTimer: 0,
+    bossesSent: 0, extraBosses: 0, blizzard: 0, winIn: 0,
     god: false, autoSpawn: mode === 'normal', freezeEnemies: false,
   });
   addWeapon(character.startingWeapon);

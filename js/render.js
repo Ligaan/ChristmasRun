@@ -6,6 +6,7 @@ import { settings } from './save.js';
 import { stick, JOYSTICK_RADIUS } from './input.js';
 import { propsIn, hash } from './world.js';
 import { camera, drawRings, drawParticles, drawNumbers, drawStorm } from './effects.js';
+import { drawWarnings, drawEnemyShots } from './hazards.js';
 import { drawShot, drawAuras, drawCharging } from './weapons.js';
 import { MAP_REACH } from './pickups.js';
 
@@ -20,10 +21,11 @@ export function render(dt) {
 
   drawGround();
   drawAuras(time);
+  drawWarnings(time);
   drawRings();
   drawPickups();
   drawStanding();
-  drawEnemyShots();
+  drawEnemyShots((x, y, radius, alpha) => glow(x, y, radius, alpha, 'danger'));
   drawCharging();
   drawParticles();
   drawLights();
@@ -78,7 +80,7 @@ function drawStanding() {
   standing.length = 0;
   propsIn(camera.x - 90, camera.y - 10, camera.x + view.w + 90, camera.y + view.h + 180, standing);
   for (const e of run.enemies) {
-    if (Math.abs(e.x - camera.x - view.w / 2) < view.w / 2 + 40 && Math.abs(e.y - camera.y - view.h / 2) < view.h / 2 + 70) standing.push(e);
+    if (Math.abs(e.x - camera.x - view.w / 2) < view.w / 2 + 90 && Math.abs(e.y - camera.y - view.h / 2) < view.h / 2 + 130) standing.push(e);
   }
   for (const s of run.shots) standing.push(s);
   standing.push(run.player);
@@ -101,12 +103,13 @@ function drawProp({ info, x, y }) {
   ctx.globalAlpha = 1;
 }
 
-function drawCharacter(sprite, look, left, frame, x, y) {
+function drawCharacter(sprite, look, left, frame, x, y, size = 1) {
   const { w, h } = sprite;
+  const wide = w > 64 ? w * 0.34 * size : 14;
   ctx.fillStyle = 'rgba(10, 14, 40, 0.32)';
-  ctx.fillRect(snap(x - 14), snap(y - 3), 28, 5);
-  ctx.fillRect(snap(x - 10), snap(y - 4), 20, 7);
-  ctx.drawImage(sprite[look][left ? 1 : 0], frame * w, 0, w, h, snap(x - w / 2), snap(y - h + 4), w, h);
+  ctx.fillRect(snap(x - wide), snap(y - 3), wide * 2, 5);
+  ctx.fillRect(snap(x - wide * 0.7), snap(y - 4), wide * 1.4, 7);
+  ctx.drawImage(sprite[look][left ? 1 : 0], frame * w, 0, w, h, snap(x - w * size / 2), snap(y - h * size + 4), w * size, h * size);
 }
 
 function drawPlayer() {
@@ -116,36 +119,33 @@ function drawPlayer() {
 }
 
 function drawEnemy(e) {
+  if (e.hidden) return;
   const sprite = sprites[e.info.sprite];
   const look = e.flash > 0 ? 'white' : e.frozen > 0 || e.slowTime > 0 ? 'ice' : 'normal';
-  const frame = e.windup > 0 ? 4 : Math.floor(e.time * 7) % 4;
+  const frame = e.asleep ? 5 : e.windup > 0 || e.dash || e.pose > 0 ? 4 : Math.floor(e.time * 7) % 4;
   const x = e.x - camera.x + (e.windup > 0 ? Math.sin(time * 60) : 0);
   const y = e.y - camera.y;
-  drawCharacter(sprite, look, e.left, frame, x, y);
+  if (e.info.boss) glow(x, y - 30, e.radius * 4.5, 0.4, 'danger');
+  if (e.iceRadius) { // Dark Santa's own icy ground
+    ctx.fillStyle = 'rgba(120, 40, 160, 0.25)';
+    ctx.beginPath();
+    ctx.arc(x, y, e.iceRadius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (e.asleep && Math.sin(time * 1.7 + e.time * 9) > 0.97) return drawCharacter(sprite, look, false, 0, x, y); // a quick peek
+  drawCharacter(sprite, look, e.left && !e.asleep, frame, x, y, e.size);
   if (e.haste || e.armor || e.regen) { // strengthened by a support enemy
     ctx.fillStyle = e.haste ? '#ff6a5a' : e.armor ? '#8fb4ff' : '#7dff9a';
     const rise = (time * 24 + e.x) % 16;
     ctx.fillRect(snap(x - 16), snap(y - 20 - rise), 2, 6);
     ctx.fillRect(snap(x + 14), snap(y - 12 - rise), 2, 6);
   }
-  if (e.windup > 0) { // about to shoot
+  if (e.windup > 0 && !e.info.charge) { // about to shoot
     ctx.fillStyle = '#0a0a18';
     ctx.fillRect(snap(x - 3), snap(y - 78), 6, 14);
     ctx.fillStyle = '#ff4a3a';
     ctx.fillRect(snap(x - 2), snap(y - 77), 4, 7);
     ctx.fillRect(snap(x - 2), snap(y - 68), 4, 3);
-  }
-}
-
-function drawEnemyShots() {
-  for (const s of run.enemyShots) {
-    const { image, w, h } = sprites[s.sprite];
-    const x = s.x - camera.x;
-    const y = s.y - camera.y;
-    ctx.fillStyle = 'rgba(10, 14, 40, 0.35)';
-    ctx.fillRect(snap(x - 6), snap(y - 1), 12, 4);
-    glow(x, y - 16, 20, 0.55, 'danger');
-    ctx.drawImage(image, snap(x - w / 2), snap(y - 16 - h / 2));
   }
 }
 

@@ -148,7 +148,8 @@ export function drawStorm(dt) {
   const { flakes: count, wind, fog, gustEverySeconds } = data.game.storm;
   stormTime += dt;
   // Every so often a gust hits: faster snow and thicker fog
-  const gust = Math.max(0, Math.sin(stormTime * Math.PI * 2 / gustEverySeconds)) ** 6;
+  run.blizzard = Math.max(0, (run.blizzard || 0) - dt * 0.18);
+  const gust = Math.max(0, Math.sin(stormTime * Math.PI * 2 / gustEverySeconds)) ** 6 + run.blizzard * 1.2;
   const speed = wind * (1 + gust * 1.8);
   windX -= speed * dt;
   windY += speed * 0.55 * dt;

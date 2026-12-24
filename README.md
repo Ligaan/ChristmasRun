@@ -1,8 +1,8 @@
-# Xmas Survivors
+# Christmas Run
 
 A browser game for PC, iPhone and Android. Plain HTML and JavaScript: nothing to install or compile.
 
-**Now:** v0.2.1, the first playable version: 7 abilities, 9 trinkets, 6 enemies, endless map, best runs, gallery and test arena. Next: 8 more enemies, then the bosses.
+**Now:** v0.3.0: 7 abilities, 9 trinkets, 14 enemies, 4 bosses and Dark Santa, endless map, best runs, gallery and test arena.
 
 ## Test on your PC
 
@@ -15,12 +15,12 @@ Opening `index.html` by double-clicking does not work. Browsers block it.
 
 ## Put it online (once)
 
-1. On github.com, choose **+ > New repository**. Name it `xmas-survivors`, set it to **Public**, and create it.
+1. On github.com, choose **+ > New repository**. Name it `christmas-run`, set it to **Public**, and create it.
 2. Click **uploading an existing file**.
 3. GitHub accepts at most 100 files at a time. Open this folder, drag in the `assets` folder first, and click **Commit changes**.
 4. Choose **Add file > Upload files**, drag in everything else, and commit. `index.html` must be at the top level of the repository.
 5. Go to **Settings > Pages**. Under **Branch**, choose `main` and `/ (root)`, then **Save**.
-6. After a minute or two the game is at `https://YOUR-NAME.github.io/xmas-survivors/`
+6. After a minute or two the game is at `https://YOUR-NAME.github.io/christmas-run/`
 
 ## Update it
 
@@ -39,8 +39,8 @@ Open the files in `data/` with any text editor. Save, reload, done.
 | `characters.json` | Santa's starting stats |
 | `weapons.json` | Abilities: every list has one number per level, 1 to 10 |
 | `trinkets.json` | Trinkets: one number per level |
-| `enemies.json` | Enemies: health, damage, speed, XP, when they appear |
-| `game.json` | Difficulty per minute, spawning, XP needed, presents, boosts, storm, trees and houses |
+| `enemies.json` | Enemies and bosses: health, damage, speed, XP, when they appear, and every boss move |
+| `game.json` | Boss schedule, difficulty per minute, spawning, XP needed, presents, boosts, storm, trees and houses |
 | `assets.json` | List of images and sounds |
 
 If the game shows "Typing mistake in ...", a comma or quote is missing in that file.
@@ -50,6 +50,7 @@ How the numbers combine: `ability damage x (Santa's damage x (1 + Heavy Gloves) 
 ## Adding things
 
 - **Enemy:** put its picture in `assets/sprites/` (64x64 frames side by side: 4 walking, 1 attacking), list it in `assets.json`, and copy an entry in `enemies.json`. No code needed.
+- **Boss:** like an enemy, with `"boss": true` and a list of `moves`. Combine the existing move types (`circle`, `cone`, `charge`, `lobs`, `fan`, `march`, `pounce`, `chain`, `summon`) without code, then add it to `bosses` in `game.json`.
 - **Trinket:** add an icon (32x32) and copy an entry in `trinkets.json`. No code needed.
 - **Ability:** copy an entry in `weapons.json`. Reusing an existing `behaviour` needs no code; a new one is a function in `js/weapons.js`.
 - **Character:** copy the entry in `characters.json`. A menu to pick one comes when there is more than one.
@@ -62,6 +63,7 @@ How the numbers combine: `ability damage x (Santa's damage x (1 + Heavy Gloves) 
 | `js/state.js` | Loads the data files, holds the current run, calculates stats |
 | `js/game.js` | One step of the game, winning and losing |
 | `js/enemies.js`, `js/weapons.js`, `js/combat.js` | Enemies, abilities, damage |
+| `js/bosses.js`, `js/hazards.js` | Boss moves, warning areas and enemy shots |
 | `js/pickups.js`, `js/levels.js`, `js/world.js` | XP and presents, level-ups, the map |
 | `js/render.js`, `js/effects.js`, `js/view.js` | Drawing, snowstorm and particles, screen size |
 | `js/ui.js`, `js/debug.js` | Menus, gallery and test arena |

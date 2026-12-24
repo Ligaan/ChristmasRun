@@ -20,7 +20,8 @@ const isItem = (id) => /^(shot_|xp|pickup_|snowball|wreath|sleigh)/.test(id);
 
 const TABS = {
   Santa: () => usedBy('characters'),
-  Enemies: () => usedBy('enemies'),
+  Enemies: () => usedBy('enemies').filter((e) => !e.info.boss),
+  Bosses: () => usedBy('enemies').filter((e) => e.info.boss),
   Abilities: () => usedBy('weapons'),
   Trinkets: () => usedBy('trinkets'),
   Items: () => spriteList(isItem),
