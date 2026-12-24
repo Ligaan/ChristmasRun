@@ -1,7 +1,7 @@
 // TEST SCENE - not the game. It checks movement, camera, sound and how many
 // moving characters a device can handle. The real game will replace this file.
 import { CONFIG } from './config.js';
-import { ctx, view } from './view.js';
+import { ctx, view, snap } from './view.js';
 import { input, stick } from './input.js';
 import { sprites } from './assets.js';
 import { playSound } from './audio.js';
@@ -15,11 +15,51 @@ export const stats = { gifts: 0, get enemies() { return enemies.length; } };
 
 const random = (min, max) => min + Math.random() * (max - min);
 
+// --- Trees: at most one per map cell, and always fully inside its own cell,
+// so two trees can never cover each other. Same positions every time.
+const CELL = 72;
+const TREE = { w: 28, h: 38 };
+const GAP = 8;
+
+function hash(x, y, seed) {
+  let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 1274126177);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+// x is the middle of the trunk, y the bottom of it
+function treeAt(cx, cy) {
+  if (cx >= -1 && cx <= 0 && cy >= -1 && cy <= 0) return null; // keep the start clear
+  if (hash(cx, cy, 1) > 0.45) return null;
+  return {
+    tree: true,
+    x: cx * CELL + TREE.w / 2 + Math.floor(hash(cx, cy, 2) * (CELL - TREE.w - GAP)),
+    y: cy * CELL + TREE.h + Math.floor(hash(cx, cy, 3) * (CELL - TREE.h - GAP)),
+  };
+}
+
+function touchesTree(x, y) {
+  const cx = Math.floor(x / CELL);
+  const cy = Math.floor(y / CELL);
+  for (let j = cy - 1; j <= cy + 1; j++) {
+    for (let i = cx - 1; i <= cx + 1; i++) {
+      const tree = treeAt(i, j);
+      if (tree && Math.abs(tree.x - x) < TREE.w / 2 + 10 && y > tree.y - TREE.h - 4 && y < tree.y + 16) return true;
+    }
+  }
+  return false;
+}
+
+// Picks a spot that isn't on a tree or on another gift
 function placeGift(gift) {
-  const angle = random(0, Math.PI * 2);
-  const distance = random(50, 110);
-  gift.x = player.x + Math.cos(angle) * distance;
-  gift.y = player.y + Math.sin(angle) * distance;
+  for (let tries = 0; tries < 40; tries++) {
+    const angle = random(0, Math.PI * 2);
+    const distance = random(50, 110);
+    gift.x = player.x + Math.cos(angle) * distance;
+    gift.y = player.y + Math.sin(angle) * distance;
+    const onGift = gifts.some((g) => g !== gift && Math.hypot(g.x - gift.x, g.y - gift.y) < 24);
+    if (!onGift && !touchesTree(gift.x, gift.y)) return;
+  }
 }
 for (let i = 0; i < 6; i++) {
   const gift = {};
@@ -75,21 +115,18 @@ export function update(dt) {
   }
 }
 
-// Same tree positions every time, without storing a map
 function treesNear(camX, camY, list) {
-  const cell = 72;
-  for (let cy = Math.floor(camY / cell) - 1; cy <= (camY + view.h) / cell + 1; cy++) {
-    for (let cx = Math.floor(camX / cell) - 1; cx <= (camX + view.w) / cell + 1; cx++) {
-      const n = Math.abs(Math.sin(cx * 127.1 + cy * 311.7) * 43758.5453) % 1;
-      if (n > 0.45 || (cx === 0 && cy === 0)) continue;
-      list.push({ tree: true, x: cx * cell + n * 90, y: cy * cell + (n * 977 % 1) * 40 });
+  for (let cy = Math.floor(camY / CELL); cy <= (camY + view.h) / CELL; cy++) {
+    for (let cx = Math.floor(camX / CELL); cx <= (camX + view.w) / CELL; cx++) {
+      const tree = treeAt(cx, cy);
+      if (tree) list.push(tree);
     }
   }
 }
 
 function drawCharacter(sprite, who, frame, camX, camY) {
-  const x = Math.round(who.x - camX);
-  const y = Math.round(who.y - camY);
+  const x = snap(who.x - camX);
+  const y = snap(who.y - camY);
   if (x < -FRAME || y < -FRAME || x > view.w + FRAME || y > view.h + FRAME * 2) return;
   ctx.fillStyle = 'rgba(40, 60, 110, 0.25)';
   ctx.fillRect(x - 5, y - 1, 10, 2);
@@ -105,18 +142,19 @@ function drawCharacter(sprite, who, frame, camX, camY) {
 }
 
 export function draw() {
-  const camX = Math.round(player.x - view.w / 2);
-  const camY = Math.round(player.y - 8 - view.h / 2);
+  // The player's spot on screen never changes; the world moves smoothly around it
+  const camX = snap(player.x) - snap(view.w / 2);
+  const camY = snap(player.y) - snap(view.h / 2 + 8);
 
   const tile = sprites.ground.width;
   for (let y = Math.floor(camY / tile) * tile; y < camY + view.h; y += tile) {
     for (let x = Math.floor(camX / tile) * tile; x < camX + view.w; x += tile) {
-      ctx.drawImage(sprites.ground, x - camX, y - camY);
+      ctx.drawImage(sprites.ground, snap(x - camX), snap(y - camY));
     }
   }
 
   for (const gift of gifts) {
-    ctx.drawImage(sprites.gift, Math.round(gift.x - camX) - 6, Math.round(gift.y - camY) - 12);
+    ctx.drawImage(sprites.gift, snap(gift.x - camX) - 6, snap(gift.y - camY) - 12);
   }
 
   // Lower on the screen = in front
@@ -126,7 +164,7 @@ export function draw() {
   for (const thing of things) {
     if (thing.tree) {
       const { width, height } = sprites.tree;
-      ctx.drawImage(sprites.tree, Math.round(thing.x - camX) - width / 2, Math.round(thing.y - camY) - height);
+      ctx.drawImage(sprites.tree, snap(thing.x - camX) - width / 2, snap(thing.y - camY) - height);
     } else if (thing === player) {
       drawCharacter(sprites.elf, player, player.moving ? Math.floor(player.time * 8) % 2 : 0, camX, camY);
     } else {

@@ -39,7 +39,7 @@ function updateStats(now) {
     'Input ' + input.device,
     'Audio ' + (sound.muted ? 'muted' : sound.state),
     'Visits ' + (saveWorks ? save.visits : 'not saved'),
-    'View ' + view.w + 'x' + view.h + ' @' + view.scale,
+    'View ' + Math.round(view.w) + 'x' + Math.round(view.h) + ' @' + view.scale,
   ].join('\n');
 }
 
