@@ -1,11 +1,11 @@
 // Tools for testing: the gallery (look at and listen to everything) and the
 // controls of the test arena.
-import { data, run, pick, addWeapon, addTrinket, updateStats, maxLevel } from './state.js';
-import { sprites } from './assets.js';
+import { data, run, pick, rulesFor, addWeapon, addTrinket, updateStats, maxLevel } from './state.js';
+import { sprites, spriteUrl } from './assets.js';
 import { playSound, playMusic, stopMusic, quietMusic } from './audio.js';
 import { openMenu, mainMenu } from './ui.js';
 import { settings } from './save.js';
-import { spawnGroup } from './enemies.js';
+import { spawnGroup, spawnExtraBoss } from './enemies.js';
 import { killEnemy } from './combat.js';
 import { dropGift } from './pickups.js';
 import { makeChoices, applyChoice } from './levels.js';
@@ -71,13 +71,19 @@ export function gallery(tab = 'Santa') {
 const button = (name, text) => `<button data-do="${name}">${text}</button>`;
 
 // ---------- Test arena ----------
+let arenaMods = null; // null: the ones chosen in the main menu
 export function arena() {
   const options = (group) => Object.entries(data[group]).map(([id, info]) => `<option value="${id}">${info.name}</option>`).join('');
+  // Dark Santa is listed once per stage: stage 1 is his first visit, and so on
+  const enemyOptions = Object.entries(data.enemies).map(([id, info]) => (id === data.game.extraBoss.enemy
+    ? Array.from({ length: 10 }, (_, i) => `<option value="${id}:${i + 1}">Stage ${i + 1}: ${info.name}</option>`).join('')
+    : `<option value="${id}">${info.name}</option>`)).join('');
   $('debug').innerHTML = `
     <button id="d-toggle">Test tools</button>
     <div id="d-panel" class="menu">
-      <div class="row"><select id="d-enemy">${options('enemies')}</select></div>
+      <div class="row"><select id="d-enemy">${enemyOptions}</select></div>
       <div class="row"><button data-n="1">Spawn 1</button><button data-n="10">10</button><button data-n="50">50</button></div>
+      <label>Modifiers</label><div id="d-mods"></div><p id="d-modtext"></p>
       <label>Strength of minute <input id="d-minute" type="number" min="0" max="60" value="0"></label>
       <div class="row"><select id="d-item"><optgroup label="Abilities">${options('weapons')}</optgroup><optgroup label="Trinkets">${options('trinkets')}</optgroup></select></div>
       <div class="row"><button id="d-minus">Level -</button><button id="d-plus">Level +</button><button id="d-max">Max</button></div>
@@ -97,7 +103,32 @@ export function arena() {
   $('debug').addEventListener('change', release);
   const minute = () => Number($('d-minute').value) || 0;
   $('d-toggle').onclick = () => { $('d-panel').hidden = !$('d-panel').hidden; };
-  for (const b of $('debug').querySelectorAll('[data-n]')) b.onclick = () => spawnGroup($('d-enemy').value, Number(b.dataset.n), minute());
+  for (const b of $('debug').querySelectorAll('[data-n]')) {
+    b.onclick = () => {
+      const [id, stage] = $('d-enemy').value.split(':');
+      if (!stage) spawnGroup(id, Number(b.dataset.n), minute());
+      else for (let i = 0; i < Number(b.dataset.n); i++) spawnExtraBoss(Number(stage));
+    };
+  }
+
+  // Modifiers can be switched during the fight. Your choice for normal runs in
+  // the main menu stays as it is.
+  const showMods = () => {
+    $('d-mods').innerHTML = Object.entries(data.modifiers).map(([id, m]) =>
+      `<button data-mod="${id}" class="${run.mods.includes(id) ? 'on' : ''}" aria-label="${m.name}" title="${m.name}"><img src="${spriteUrl(m.icon)}" alt=""></button>`).join('');
+    $('d-modtext').textContent = run.mods.length ? run.mods.map((id) => data.modifiers[id].name).join(', ') : 'None';
+    for (const b of $('d-mods').children) b.onclick = () => setMods(run.mods.includes(b.dataset.mod) ? run.mods.filter((id) => id !== b.dataset.mod) : [...run.mods, b.dataset.mod]);
+  };
+  const setMods = (mods) => {
+    const minuteNow = run.time * run.rules.phaseSpeed;
+    arenaMods = mods;
+    run.mods = mods;
+    run.rules = rulesFor(mods);
+    run.time = minuteNow / run.rules.phaseSpeed; // stay in the same phase
+    showMods();
+  };
+  if (arenaMods) setMods(arenaMods); // still on after a restart
+  else showMods();
 
   const change = (amount) => {
     const id = $('d-item').value;

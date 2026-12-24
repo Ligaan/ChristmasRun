@@ -266,17 +266,17 @@ function updateBossBars() {
   const bosses = bossesAlive();
   const groups = [];
   for (const boss of bosses) {
-    const same = bosses.length > 3 && groups.find((g) => g[0].id === boss.id);
+    const same = bosses.length > 3 && groups.find((g) => g[0].id === boss.id && g[0].stage === boss.stage);
     if (same) same.push(boss);
     else groups.push([boss]);
   }
   const box = $('bosses');
-  const key = groups.map((g) => g[0].id + g.length + (g[0].weapons || []).map((w) => w.info.icon)).join();
+  const key = groups.map((g) => g[0].id + g[0].stage + 'x' + g.length + (g[0].weapons || []).map((w) => w.info.icon)).join();
   if (key !== barsKey) {
     barsKey = key;
     box.className = groups.length > 1 ? 'many' : '';
-    box.innerHTML = groups.map((g) => `<div class="boss"><span>${g[0].info.name}${g.length > 1 ? ' x' + g.length : ''}
-      ${g[0].weapons.map((w) => icon('dark_' + w.info.icon)).join('')}</span><div class="bar"><div></div></div></div>`).join('');
+    box.innerHTML = groups.map((g) => `<div class="boss"><span>${g[0].info.name}${g[0].stage ? ', stage ' + g[0].stage : ''}${g.length > 1 ? ' x' + g.length : ''}</span>
+      ${g[0].weapons.length ? `<div class="arsenal">${g[0].weapons.map((w) => icon('dark_' + w.info.icon)).join('')}</div>` : ''}<div class="bar"><div></div></div></div>`).join('');
   }
   box.style.marginBottom = run.mode === 'arena' ? '56px' : ''; // room for the test tools
   groups.forEach((g, i) => {

@@ -2,7 +2,7 @@
 
 A browser game for PC, iPhone and Android. Plain HTML and JavaScript: nothing to install or compile.
 
-**Now:** v0.4.2: 44 achievements, 8 run modifiers, 7 abilities, 9 trinkets, 14 enemies, 4 bosses and Dark Santa, endless map, best runs, gallery and test arena.
+**Now:** v0.4.3: 44 achievements, 8 run modifiers, 7 abilities, 9 trinkets, 14 enemies, 4 bosses and Dark Santa, endless map, best runs, gallery and test arena.
 
 ## Test on your PC
 

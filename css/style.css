@@ -58,11 +58,13 @@ html, body {
 
 #bosses { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); width: min(86%, 460px); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; font-size: 11px; }
 .boss span { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; min-height: 16px; }
-.boss img { width: 24px; height: 24px; }
+.arsenal { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+.arsenal img { width: 32px; height: 32px; background: #c6d0ee; border: 2px solid #0a0a18; }
 .boss .bar { height: 14px; margin-top: 4px; background: #2a0a14; border: 2px solid #0a0a18; }
 .boss .bar div { height: 100%; background: #e8404a; transform-origin: left; }
 #bosses.many { font-size: 9px; gap: 5px; }
-#bosses.many img { width: 16px; height: 16px; }
+#bosses.many .arsenal { margin-top: 2px; gap: 2px; }
+#bosses.many .arsenal img { width: 22px; height: 22px; border-width: 1px; }
 #bosses.many .bar { height: 9px; margin-top: 2px; }
 
 .items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -198,6 +200,11 @@ td small { display: block; font-size: 7px; line-height: 1.6; color: #f7c948; }
 .entry pre { margin: 0; padding: 8px; font: 12px/1.5 ui-monospace, Consolas, monospace; background: #111831; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
 #debug { position: absolute; left: calc(8px + env(safe-area-inset-left)); bottom: calc(8px + env(safe-area-inset-bottom)); width: 230px; display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; }
 #d-panel { pointer-events: auto; max-height: 46vh; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: rgba(17, 24, 49, 0.92); }
+#d-mods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+#debug #d-mods button { min-height: 40px; padding: 2px; border-bottom-width: 3px; }
+#debug #d-mods button.on { background: #8c1a2a; border-color: #f7c948; }
+#d-mods img { width: 28px; height: 28px; }
+#d-modtext { font-size: 8px; line-height: 1.7; }
 #debug button { font-size: 9px; padding: 0 4px; background: #2b3658; border-color: #161d36; }
 
 #start {

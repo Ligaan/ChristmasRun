@@ -49,11 +49,6 @@ function placeOutside(who) {
 }
 
 export function spawnGroup(id, count, minute = minutes()) {
-  if (id === data.game.extraBoss.enemy) { // test arena: how he would be at that minute
-    const { firstMinute, everyMinutes } = data.game.extraBoss;
-    for (let i = 0; i < count; i++) spawnExtraBoss(Math.max(1, Math.floor((minute - firstMinute) / everyMinutes) + 1));
-    return;
-  }
   const spot = {};
   placeOutside(spot);
   for (let i = 0; i < count; i++) makeEnemy(id, spot.x + random(-26, 26), spot.y + random(-26, 26), minute);
@@ -88,17 +83,17 @@ function updateBossSpawning(minute) {
 
 // Visit 1 brings one ability, visit 2 brings two, and so on. Once he has
 // everything, the next visit brings two of him, then three...
-function spawnExtraBoss(visit) {
+export function spawnExtraBoss(visit) {
   const { enemy, strongerEachTime } = data.game.extraBoss;
   const all = usableWeapons().length;
   const strength = (1 + strongerEachTime) ** (visit - 1);
-  for (let i = 0; i < Math.max(1, visit - all + 1); i++) spawnBoss(enemy, strength, Math.min(visit, all));
+  for (let i = 0; i < Math.max(1, visit - all + 1); i++) spawnBoss(enemy, strength, Math.min(visit, all)).stage = visit;
 }
 
 function spawnBoss(id, strength, weaponCount) {
   const spot = {};
   placeOutside(spot);
-  makeEnemy(id, spot.x, spot.y, 0, strength, weaponCount);
+  return makeEnemy(id, spot.x, spot.y, 0, strength, weaponCount);
 }
 
 export function updateSpawning(dt, announce) {
