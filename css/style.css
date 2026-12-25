@@ -48,7 +48,8 @@ html, body {
 #btn-pause { width: 44px; padding: 0; }
 #time { font-size: 18px; }
 #kills { font-size: 10px; margin-top: 6px; color: #f7c948; }
-#items { width: 108px; margin-top: 10px; justify-content: flex-start; gap: 4px; }
+#items { width: 112px; margin-top: 10px; }
+#items .slots { justify-content: flex-start; }
 #boosts, #fps { font-size: 8px; line-height: 1.8; white-space: pre; margin-top: 8px; color: #9adcf6; }
 #minimap { width: 92px; height: 92px; border: 2px solid #0a0a18; opacity: 0.85; image-rendering: auto; }
 @media (min-width: 900px) and (min-height: 560px) { #minimap { width: 140px; height: 140px; } }
@@ -68,6 +69,11 @@ html, body {
 #bosses.many .bar { height: 9px; margin-top: 2px; }
 
 .items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.loadout { display: flex; flex-direction: column; gap: 6px; }
+.slots { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.slots .item { box-sizing: content-box; border-bottom: 2px solid #e8404a; }
+.slots.trinkets .item { border-color: #3fae7a; }
+.slots .item.empty { opacity: 0.55; }
 .item { position: relative; width: 32px; height: 32px; background: rgba(11, 16, 38, 0.7); }
 .item img { width: 32px; height: 32px; }
 .item b { position: absolute; right: -1px; bottom: -2px; font-size: 8px; font-weight: 400; text-shadow: 0 1px 0 #0a0a18, 1px 0 0 #0a0a18, -1px 0 0 #0a0a18, 0 -1px 0 #0a0a18; }

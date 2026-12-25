@@ -158,8 +158,15 @@ export function settingsMenu(back) {
   }
 }
 
-const loadout = () => [...run.weapons, ...run.trinkets].map((i) =>
-  `<span class="item">${icon(i.info.icon)}<b>${i.level >= maxLevel(i) ? 'MAX' : i.level}</b></span>`).join('');
+// Two rows: abilities on top, trinkets below. Free slots stay visible.
+function loadout() {
+  const row = (items, slots, kind) => {
+    const filled = items.map((i) => `<span class="item">${icon(i.info.icon)}<b>${i.level >= maxLevel(i) ? 'MAX' : i.level}</b></span>`);
+    while (filled.length < slots) filled.push('<span class="item empty"></span>');
+    return `<div class="slots ${kind}">${filled.join('')}</div>`;
+  };
+  return row(run.weapons, data.game.slots.weapons, 'abilities') + row(run.trinkets, data.game.slots.trinkets, 'trinkets');
+}
 
 const STAT_NAMES = {
   maxHp: ['Health', number], regen: ['Healing', (v) => v.toFixed(1) + '/s'], damage: ['Damage', percent], speed: ['Speed', number],
@@ -175,7 +182,7 @@ export function pauseMenu() {
 function showPause() {
   const stats = Object.entries(STAT_NAMES).map(([key, [label, show]]) => `<span>${label}</span><b>${show(run.stats[key])}</b>`).join('');
   openMenu(`<h2>Paused</h2>
-    <div class="items">${loadout()}</div>
+    <div class="loadout">${loadout()}</div>
     ${activeMods()}
     <div class="stats">${stats}</div>
     ${button('resume', 'Resume', 'class="big"')}
@@ -198,7 +205,7 @@ const summary = (place) => `
   <div class="score">${number(run.score)}</div>
   ${place ? `<p class="place">${place === 1 ? 'New best run!' : 'Number ' + place + ' of your best runs'}</p>` : ''}
   <div class="stats"><span>Time</span><b>${clock(run.time)}</b><span>Kills</span><b>${number(run.kills)}</b><span>Level</span><b>${run.level}</b></div>
-  <div class="items">${loadout()}</div>${activeMods()}`;
+  <div class="loadout">${loadout()}</div>${activeMods()}`;
 
 events.started = () => {
   closeMenu();
@@ -256,7 +263,7 @@ export function updateHud(dt) {
   $('level').textContent = 'LV ' + run.level;
   $('time').textContent = clock(run.time);
   $('kills').textContent = number(run.score) + (run.mods.length ? '  ' + bonus(run.rules.score) : '');
-  const items = JSON.stringify([...run.weapons, ...run.trinkets].map((i) => [i.id, i.level]));
+  const items = JSON.stringify([run.weapons, run.trinkets].map((list) => list.map((i) => [i.id, i.level])));
   if (items !== lastItems) { lastItems = items; $('items').innerHTML = loadout(); }
   updateBossBars();
   $('boosts').textContent = run.boosts.map((b) => b.name + ' ' + Math.ceil(b.left)).join('\n');
