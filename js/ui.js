@@ -1,5 +1,5 @@
 // All menus and the info on screen while playing.
-import { data, run, maxLevel, rulesFor } from './state.js';
+import { data, run, maxLevel, rulesFor, isHelper, toggleModifier } from './state.js';
 import { save, settings, store } from './save.js';
 import { spriteUrl } from './assets.js';
 import { playSound, playMusic, applyVolumes, quietMusic, applySilentMode, canPlayInSilentMode, soundStatus } from './audio.js';
@@ -71,14 +71,15 @@ const chosenMods = () => settings.mods.filter((id) => data.modifiers[id]);
 
 function modsMenu() {
   const mods = chosenMods();
-  const cards = Object.entries(data.modifiers).map(([id, m]) => `
-    <button class="card mod ${mods.includes(id) ? 'on' : ''}" data-do="mod" data-id="${id}" aria-pressed="${mods.includes(id)}">
+  const cards = (helpers) => Object.entries(data.modifiers).filter(([id]) => isHelper(id) === helpers).map(([id, m]) => `
+    <button class="card mod ${helpers ? 'helper' : ''} ${mods.includes(id) ? 'on' : ''}" data-do="mod" data-id="${id}" aria-pressed="${mods.includes(id)}">
       ${icon(m.icon)}<span><b>${m.name}</b><i>Score ${bonus(m.score)}</i><em>${m.text}</em></span></button>`).join('');
-  openMenu(`<h2>Modifiers</h2><p>Make it harder. Score more.</p>${cards}
+  openMenu(`<h2>Modifiers</h2><p>Make it harder. Score more.</p>${cards(false)}
+    <h3>Helpers</h3><p>Make it easier. Score less.${data.game.helperRunsEarnAchievements ? '' : ' No achievements in runs with a helper.'}</p>${cards(true)}
     <p class="place">${mods.length ? `${mods.length} on, score ${bonus(rulesFor(mods).score)}` : 'All off'}</p>
     ${button('play', 'Play', 'class="big"')}${button('back', 'Back')}`, {
     mod: ({ id }) => {
-      settings.mods = mods.includes(id) ? mods.filter((m) => m !== id) : [...mods, id];
+      settings.mods = toggleModifier(mods, id);
       store();
       const { scrollTop } = $('menu');
       modsMenu();
@@ -191,7 +192,7 @@ function showPause() {
 export function resume() { closeMenu(); pause(false); }
 export const isPauseMenu = () => menuOpen() && !!$('menu').querySelector('[data-do="resume"]');
 
-const activeMods = () => (run.mods.length ? `<div class="items">${run.mods.map((id) => icon(data.modifiers[id].icon)).join('')}</div><p>Score ${bonus(run.rules.score)}</p>` : '');
+const activeMods = () => (run.mods.length ? `<div class="items">${run.mods.map((id) => icon(data.modifiers[id].icon)).join('')}</div><p>Score ${bonus(run.rules.score)}${run.mods.some(isHelper) && !data.game.helperRunsEarnAchievements ? ', no achievements' : ''}</p>` : '');
 
 const summary = (place) => `
   <div class="score">${number(run.score)}</div>

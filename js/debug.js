@@ -1,6 +1,6 @@
 // Tools for testing: the gallery (look at and listen to everything) and the
 // controls of the test arena.
-import { data, run, pick, rulesFor, addWeapon, addTrinket, updateStats, maxLevel } from './state.js';
+import { data, run, pick, rulesFor, isHelper, toggleModifier, addWeapon, addTrinket, updateStats, maxLevel } from './state.js';
 import { sprites, spriteUrl } from './assets.js';
 import { playSound, playMusic, stopMusic, quietMusic } from './audio.js';
 import { openMenu, mainMenu } from './ui.js';
@@ -115,9 +115,9 @@ export function arena() {
   // the main menu stays as it is.
   const showMods = () => {
     $('d-mods').innerHTML = Object.entries(data.modifiers).map(([id, m]) =>
-      `<button data-mod="${id}" class="${run.mods.includes(id) ? 'on' : ''}" aria-label="${m.name}" title="${m.name}"><img src="${spriteUrl(m.icon)}" alt=""></button>`).join('');
+      `<button data-mod="${id}" class="${isHelper(id) ? 'helper' : ''} ${run.mods.includes(id) ? 'on' : ''}" aria-label="${m.name}" title="${m.name}"><img src="${spriteUrl(m.icon)}" alt=""></button>`).join('');
     $('d-modtext').textContent = run.mods.length ? run.mods.map((id) => data.modifiers[id].name).join(', ') : 'None';
-    for (const b of $('d-mods').children) b.onclick = () => setMods(run.mods.includes(b.dataset.mod) ? run.mods.filter((id) => id !== b.dataset.mod) : [...run.mods, b.dataset.mod]);
+    for (const b of $('d-mods').children) b.onclick = () => setMods(toggleModifier(run.mods, b.dataset.mod));
   };
   const setMods = (mods) => {
     const minuteNow = run.time * run.rules.phaseSpeed;

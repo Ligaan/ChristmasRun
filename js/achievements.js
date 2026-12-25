@@ -1,7 +1,7 @@
 // Achievements. Names, texts and goals are in data/achievements.json.
 // Each one watches a counter ("count") and unlocks when it reaches "goal".
 // The best value ever reached is saved on the player's device.
-import { data, run, maxLevel } from './state.js';
+import { data, run, maxLevel, isHelper } from './state.js';
 import { save, store } from './save.js';
 import { playSound } from './audio.js';
 
@@ -10,8 +10,9 @@ const $ = (id) => document.getElementById(id);
 export const isUnlocked = (id) => !!save.achievements[id];
 export const progress = (a) => Math.min(save.best[a.count] || 0, a.goal);
 
-// Test runs in the arena never count
-const counts = () => run.playing && run.mode === 'normal';
+// Test runs in the arena never count, and runs with a helper only if game.json says so
+const normalRun = () => run.playing && run.mode === 'normal';
+const counts = () => normalRun() && (data.game.helperRunsEarnAchievements || !run.mods.some(isHelper));
 
 function report(count, value) {
   if (value <= (save.best[count] || 0)) return;
@@ -31,8 +32,10 @@ export function unlock(id) {
 let slow = 0;
 export function trackRun(dt) {
   slow -= dt;
-  if (slow > 0 || !counts()) return;
+  if (slow > 0) return;
   slow = 0.5;
+  if (normalRun()) report('helpersUsed', run.mods.filter(isHelper).length);
+  if (!counts()) return;
   let maxed = 0;
   for (const [kind, items] of [['weapon', run.weapons], ['trinket', run.trinkets]]) {
     for (const item of items) {
@@ -43,6 +46,7 @@ export function trackRun(dt) {
   report('maxedAtOnce', maxed);
   report('level', run.level);
   report('score', Math.round(run.score));
+  report('runKills', run.normalKills);
   report('runMinutes', run.time / 60);
 }
 
@@ -50,12 +54,12 @@ export function trackWin() {
   if (!counts()) return;
   report('wins', 1);
   if (!run.goldenGifts) report('winsWithoutGold', 1);
-  report('modifiersWon', run.mods.length);
+  report('modifiersWon', run.mods.filter((id) => !isHelper(id)).length);
 }
 
 export function trackKill(enemy) {
+  if (!enemy.info.boss) { run.normalKills++; return; }
   if (!counts()) return;
-  if (!enemy.info.boss) { report('kills', (save.best.kills || 0) + 1); return; } // all runs together
   report('boss:' + enemy.id, 1);
   if (enemy.id === data.game.extraBoss.enemy) report('darkSantaAbilities', enemy.weapons.length);
 }
@@ -63,7 +67,7 @@ export function trackKill(enemy) {
 // "goal": "all" always means all there are, also after you add new ones
 export function countGoals(usableWeapons) {
   const all = {
-    modifiersWon: Object.keys(data.modifiers).length,
+    modifiersWon: Object.keys(data.modifiers).filter((id) => !isHelper(id)).length,
     darkSantaAbilities: usableWeapons,
     maxedAtOnce: data.game.slots.weapons + data.game.slots.trinkets,
   };

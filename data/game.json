@@ -20,6 +20,7 @@
     "strongerEachTime": 0.15
   },
   "spawnDuringBoss": 0.5,
+  "helperRunsEarnAchievements": false,
   "mostEnemies": 450,
   "tiredBoss": { "afterSeconds": 150, "extraPerMinute": 2.5 },
   "bossTurnSeconds": 0.7,

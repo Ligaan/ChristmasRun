@@ -30,6 +30,14 @@ export function pickWeighted(list, roll = Math.random()) {
 
 export const run = { playing: false };
 
+export const isHelper = (id) => !!data.modifiers[id].helper;
+
+// Switches one on or off. Opposites, like half and double health, can't be on together.
+export function toggleModifier(mods, id) {
+  if (mods.includes(id)) return mods.filter((other) => other !== id);
+  return [...mods.filter((other) => other !== data.modifiers[id].opposite), id];
+}
+
 // What the chosen modifiers do together
 export function rulesFor(mods) {
   const rules = { gameSpeed: 1, enemies: 1, xp: 1, phaseSpeed: 1, enemyHealth: 1, enemyDamage: 1, oneHit: false, noGifts: false, score: 1 };
@@ -55,7 +63,8 @@ export function newRun(mode, mods = [], characterId = 'santa') {
     time: 0,                    // what the clock shows
     ticks: 0,                   // the same, but runs faster with Double Speed
     goldenGifts: 0,             // opened before the last boss died
-    testSpeed: 1, kills: 0, score: 0,
+    testSpeed: 1, kills: 0,
+    normalKills: 0,             // without bosses score: 0,
     level: 1, xp: 0, pendingChoices: 0, passives: 0,
     character,
     player: { x: 0, y: 0, hp: 0, radius: character.radius, left: false, moving: false, time: 0, hurt: 0 },

@@ -120,7 +120,10 @@
     "mod_no_gifts": 1,
     "ach_kills1": 1,
     "ach_kills2": 1,
-    "ach_kills3": 1
+    "ach_kills3": 1,
+    "mod_half_health": 1,
+    "mod_more_xp": 1,
+    "ach_helper": 1
   },
   "sounds": {
     "candy_throw": "ability",
