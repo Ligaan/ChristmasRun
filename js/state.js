@@ -64,7 +64,8 @@ export function newRun(mode, mods = [], characterId = 'santa') {
     ticks: 0,                   // the same, but runs faster with Double Speed
     goldenGifts: 0,             // opened before the last boss died
     testSpeed: 1, kills: 0,
-    normalKills: 0,             // without bosses score: 0,
+    normalKills: 0,             // without bosses
+    score: 0,
     level: 1, xp: 0, pendingChoices: 0, passives: 0,
     character,
     player: { x: 0, y: 0, hp: 0, radius: character.radius, left: false, moving: false, time: 0, hurt: 0 },

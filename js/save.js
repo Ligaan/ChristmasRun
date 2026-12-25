@@ -16,7 +16,7 @@ const defaults = {
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { settings: { ...defaults.settings, ...saved.settings }, runs: Array.isArray(saved.runs) ? saved.runs : [], achievements: saved.achievements || {}, best: saved.best || {}, held: saved.held || [] };
+    return { settings: { ...defaults.settings, ...saved.settings }, runs: Array.isArray(saved.runs) ? saved.runs.filter((r) => Number.isFinite(r.score)) : [], achievements: saved.achievements || {}, best: saved.best || {}, held: saved.held || [] };
   } catch {
     return structuredClone(defaults);
   }

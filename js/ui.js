@@ -66,7 +66,7 @@ export function mainMenu(openDebug) {
   }, 'title');
 }
 
-const bonus = (value) => 'x' + (Math.round(value * 100) / 100);
+const bonus = (value = 1) => 'x' + (Math.round(value * 100) / 100);
 const chosenMods = () => settings.mods.filter((id) => data.modifiers[id]);
 
 function modsMenu() {
@@ -75,7 +75,7 @@ function modsMenu() {
     <button class="card mod ${helpers ? 'helper' : ''} ${mods.includes(id) ? 'on' : ''}" data-do="mod" data-id="${id}" aria-pressed="${mods.includes(id)}">
       ${icon(m.icon)}<span><b>${m.name}</b><i>Score ${bonus(m.score)}</i><em>${m.text}</em></span></button>`).join('');
   openMenu(`<h2>Modifiers</h2><p>Make it harder. Score more.</p>${cards(false)}
-    <h3>Helpers</h3><p>Make it easier. Score less.${data.game.helperRunsEarnAchievements ? '' : ' No achievements in runs with a helper.'}</p>${cards(true)}
+    <h3>Helpers</h3><p>Make it easier. Score less.${data.game.helperRunsEarnAchievements ? ' They do not count for the modifier achievements.' : ' No achievements in runs with a helper.'}</p>${cards(true)}
     <p class="place">${mods.length ? `${mods.length} on, score ${bonus(rulesFor(mods).score)}` : 'All off'}</p>
     ${button('play', 'Play', 'class="big"')}${button('back', 'Back')}`, {
     mod: ({ id }) => {
